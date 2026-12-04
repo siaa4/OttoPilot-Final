@@ -1,0 +1,219 @@
+.stay-container {
+  width: 100%;
+  max-width: 640px;
+  margin: 24px auto;
+  padding: 28px;
+  border-radius: 16px;
+  background: #141822;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f4f6fa;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.stay-container *,
+.stay-container *::before,
+.stay-container *::after {
+  box-sizing: border-box;
+}
+
+.stay-container h2 {
+  margin: 0 0 20px;
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+
+.stay-container form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stay-container label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #c6d0e0;
+}
+
+.stay-container input[type="date"],
+.stay-container input[type="number"] {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.stay-container input[type="date"]:focus,
+.stay-container input[type="number"]:focus {
+  border-color: #4f8cff;
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.22);
+}
+
+.stay-container input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.destination-field {
+  position: relative;
+}
+
+.destination-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.destination-input-wrap input {
+  width: 100%;
+  padding: 11px 42px 11px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.destination-input-wrap input:focus {
+  border-color: #4f8cff;
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.22);
+}
+
+.dropdown-toggle-btn {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 1rem;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.dropdown-toggle-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.destination-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: #1a1f2c;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+.destination-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #f3f5f8;
+  font-size: 0.94rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.destination-option:hover,
+.destination-option.is-selected {
+  background: rgba(79, 140, 255, 0.22);
+}
+
+.destination-city {
+  font-weight: 500;
+}
+
+.destination-state {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #b8c7e0;
+}
+
+.destination-empty {
+  padding: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.stay-container button[type="button"] {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #eef2f8;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.stay-container button[type="button"]:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.stay-container button[type="submit"] {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: #3b82f6;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.stay-container button[type="submit"]:hover {
+  background: #2563eb;
+}
+
+.stay-container .rdp-root {
+  --rdp-accent-color: #3b82f6;
+  --rdp-accent-background-color: rgba(59, 130, 246, 0.22);
+  margin: 4px auto;
+  padding: 12px;
+  border-radius: 12px;
+  background: #1a2030;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.stay-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
