@@ -1,48 +1,16 @@
-.stay-container {
-  width: 100%;
-  max-width: 650px;
-  margin: 0 auto;
-  padding: 32px;
-  color: white;
-}
+.stay-container h2 { font-size: 48px; letter-spacing: -.035em; margin: 0 0 8px; }
+.stay-sub { color: var(--muted); font-size: 18px; margin: 0 0 32px; }
+.stay-form { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,.6fr) minmax(0,.6fr) auto; gap: 8px; align-items: stretch;
+  background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 8px; box-shadow: 0 20px 50px -24px rgba(15,20,25,.25); }
+.field { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 10px 16px; border-radius: 16px; }
+.field:hover, .field:focus-within { background: #f4f1eb; }
+.field label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.field input { width: 100%; border: 0; outline: 0; background: none; font-size: 16px; font-weight: 600; padding: 2px 0; min-width: 0; }
+.stay-form button { border: 0; border-radius: 18px; padding: 0 28px; white-space: nowrap; background: var(--accent); color: #fff; font-weight: 700; font-size: 16px; }
+.stay-form button:hover { filter: brightness(1.05); }
 
-.stay-container h2 {
-  font-size: 30px;
-  margin-bottom: 25px;
-}
-
-.stay-container form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.stay-container label {
-  color: #dce5f2;
-  font-size: 14px;
-}
-
-.stay-container input {
-  padding: 13px;
-  border: 1px solid #35445b;
-  border-radius: 10px;
-  background: #172438;
-  color: white;
-  font-size: 14px;
-}
-
-.stay-container button {
-  margin-top: 15px;
-  padding: 15px;
-  border: none;
-  border-radius: 10px;
-  background: #4389ed;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.stay-container button:hover {
-  background: #2e70d0;
+@media (max-width: 900px) {
+  .stay-form { grid-template-columns: 1fr 1fr; }
+  .stay-form .field:first-child, .stay-form button { grid-column: 1 / -1; }
+  .stay-form button { padding: 16px; }
 }

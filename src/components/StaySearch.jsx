@@ -23,49 +23,60 @@ function StaySearch() {
   return (
     <div className="stay-container">
       <h2>Where are you staying?</h2>
+      <p className="stay-sub">Hotels and stays that fit your trip budget.</p>
 
-      <form onSubmit={handleSearch}>
-        <label>Destination</label>
-        <input
-          type="text"
-          placeholder="Where are you going?"
-          value={destination}
-          onChange={(event) => setDestination(event.target.value)}
-          required
-        />
+      <form className="stay-form" onSubmit={handleSearch}>
+        <div className="field">
+          <label>Destination</label>
+          <input
+            type="text"
+            placeholder="Where are you going?"
+            value={destination}
+            onChange={(event) => setDestination(event.target.value)}
+            required
+          />
+        </div>
 
-        <label>Check-in</label>
-        <input
-          type="date"
-          value={checkIn}
-          onChange={(event) => setCheckIn(event.target.value)}
-          required
-        />
+        <div className="field">
+          <label>Check-in</label>
+          <input
+            type="date"
+            value={checkIn}
+            onChange={(event) => setCheckIn(event.target.value)}
+            required
+          />
+        </div>
 
-        <label>Check-out</label>
-        <input
-          type="date"
-          min={checkIn || undefined}
-          value={checkOut}
-          onChange={(event) => setCheckOut(event.target.value)}
-          required
-        />
+        <div className="field">
+          <label>Check-out</label>
+          <input
+            type="date"
+            min={checkIn || undefined}
+            value={checkOut}
+            onChange={(event) => setCheckOut(event.target.value)}
+            required
+          />
+        </div>
 
-        <label>Guests</label>
-        <input
-          type="number"
-          min="1"
-          value={guests}
-          onChange={(event) => setGuests(Number(event.target.value))}
-        />
+        <div className="field">
+          <label>Guests</label>
+          <input
+            type="number"
+            min="1"
+            value={guests}
+            onChange={(event) => setGuests(Number(event.target.value))}
+          />
+        </div>
 
-        <label>Rooms</label>
-        <input
-          type="number"
-          min="1"
-          value={rooms}
-          onChange={(event) => setRooms(Number(event.target.value))}
-        />
+        <div className="field">
+          <label>Rooms</label>
+          <input
+            type="number"
+            min="1"
+            value={rooms}
+            onChange={(event) => setRooms(Number(event.target.value))}
+          />
+        </div>
 
         <button type="submit">Search Stays</button>
       </form>
