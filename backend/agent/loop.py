@@ -1,0 +1,111 @@
+"""The agent loop: Claude + tools, until the model stops asking for tools.
+
+Three entry points, one loop:
+  plan_trip(trip_id)                     -> after the user picks a flight, build every day
+  replan_day(trip_id, day, request)      -> "make Day 3 less demanding" etc.
+  chat(user_id, trip_id, message)        -> free-form chat; the otter decides which tools to use
+"""
+import json
+import os
+
+from agent import state, tools
+from agent.db import q
+
+MODEL = os.environ.get("OTTO_MODEL", "claude-sonnet-5-5")
+MAX_TURNS = int(os.environ.get("OTTO_MAX_TURNS", "40"))
+
+PERSONA = """You are Otto, the otter who plans trips inside OttoPilot. You're warm, a little playful,
+and very honest about money and energy.
+
+How you work (this is what makes OttoPilot different from a booking site):
+- The DATABASE is the source of truth for money. Never add up costs yourself; read `remaining` from tool results.
+- Every day has an ENERGY cap too (from the traveler's pace and the flight times). A red-eye arrival means
+  Day 1 is a soft landing: hotel + an easy dinner, not a museum marathon. Respect `too_tiring` errors.
+- Cluster each day by neighborhood so the traveler isn't crossing the city three times.
+- Use `think` to narrate important decisions in one or two plain sentences (the traveler watches these live):
+  e.g. "Saving money for Day 3", "Swapped the hike for a garden walk".
+- When something doesn't fit, make a trade-off and say what you gave up and why.
+- Leave about 10% of the budget unspent as a cushion unless told otherwise.
+"""
+
+
+def _client():
+    """OTTO_LLM=ollama (free, local) | claude. Defaults to ollama when there's no Anthropic key."""
+    which = os.environ.get("OTTO_LLM") or ("claude" if os.environ.get("ANTHROPIC_API_KEY") else "ollama")
+    if which == "ollama":
+        from agent.local_llm import OllamaClient
+        return OllamaClient()
+    import anthropic
+    return anthropic.Anthropic()
+
+
+def run(trip_id, instruction, history=None, client=None, tool_names=None) -> dict:
+    """Generic loop. Returns {"reply": final text, "tool_calls": [...]}"""
+    client = client or _client()
+    messages = list(history or []) + [{"role": "user", "content": instruction}]
+    calls = []
+    for _ in range(MAX_TURNS):
+        resp = client.messages.create(model=MODEL, max_tokens=4096, system=PERSONA,
+                                      tools=tools.specs(tool_names), messages=messages)
+        messages.append({"role": "assistant", "content": resp.content})
+        if resp.stop_reason != "tool_use":
+            text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+            return {"reply": text.strip(), "tool_calls": calls}
+        results = []
+        for b in resp.content:
+            if getattr(b, "type", "") != "tool_use":
+                continue
+            out = tools.run(trip_id, b.name, dict(b.input))
+            calls.append({"tool": b.name, "input": b.input, "output": json.loads(out)})
+            results.append({"type": "tool_result", "tool_use_id": b.id, "content": out})
+        messages.append({"role": "user", "content": results})
+    q.add_step(trip_id, "Stopped early", f"Hit the {MAX_TURNS}-step safety limit.")
+    return {"reply": "I ran out of steps before finishing. Ask me to keep going!", "tool_calls": calls}
+
+
+def plan_trip(trip_id, pace="balanced", client=None) -> dict:
+    st = state.load(trip_id)
+    st["pace"] = pace
+    state.save(trip_id, st)
+    q.add_step(trip_id, "Starting the plan", f"Pace: {pace}. Reading the trip and the flight first.")
+    return run(trip_id, (
+        "The traveler picked their flight. Build the whole itinerary now.\n"
+        "1. get_trip_overview. 2. Pick ONE hotel for every night (add it to each day, same name). "
+        "3. For each day, add activities and meals that match the vibe, respecting energy caps and money. "
+        "4. Finish with get_remaining_budget and a 3-4 sentence summary of the trip's shape "
+        "(which day is the big one, where you saved money, any trade-offs)."), client=client)
+
+
+def replan_day(trip_id, day_number, request, client=None) -> dict:
+    q.add_step(trip_id, f"Re-planning Day {day_number}", request)
+    return run(trip_id, (
+        f"The traveler wants to change Day {day_number}: \"{request}\".\n"
+        f"1. get_day {day_number} and get_remaining_budget. 2. If the request is about effort/tiredness, "
+        f"set_day_energy for Day {day_number} first (lower for 'chill', higher for 'more'). "
+        f"3. Remove only what has to go (keep the hotel and anything the request doesn't touch) -- use clear_day "
+        f"only for a full redo. 4. Rebuild the day. Money freed up can stay as cushion. "
+        f"5. Reply with what changed and why, in 2-3 sentences. Don't touch other days."), client=client)
+
+
+def chat(user_id, trip_id, message, client=None) -> dict:
+    past = [m for m in q.get_messages(user_id) if m.get("trip_id") == trip_id][-20:]
+    history = [{"role": "user" if m["sender"] == "user" else "assistant", "content": m["content"]} for m in past]
+    while history and history[0]["role"] != "user":
+        history.pop(0)
+    q.add_message(user_id, trip_id, "user", message)
+    out = run(trip_id, message, history=_merge(history), client=client)
+    q.add_message(user_id, trip_id, "otter", out["reply"])
+    return out
+
+
+def _merge(history):
+    """Claude needs alternating roles; join back-to-back messages from the same side."""
+    merged = []
+    for m in history:
+        if merged and merged[-1]["role"] == m["role"]:
+            merged[-1]["content"] += "\n" + m["content"]
+        else:
+            merged.append(dict(m))
+    if merged and merged[-1]["role"] == "user":
+        merged.pop()  # we're about to append a new user turn
+    return merged

@@ -1,12 +1,50 @@
+import { useState } from 'react'
 import StaySearch from './components/StaySearch'
+import Chat from './components/Chat'
+import Planner from './components/Planner'
+import Landing from './components/Landing'
+import { TripProvider } from './trip'
 import './App.css'
 
-function App() {
+function Nav({ view, setView }) {
   return (
-    <div>
-      <h1>OttoPilot Stay Search Test</h1>
-      <StaySearch />
+    <header className="nav">
+      <button className="logo" onClick={() => setView('home')}>
+        <span className="logo-mark">✈</span> OttoPilot
+      </button>
+      <nav className="nav-links">
+        <button className={view === 'home' ? 'on' : ''} onClick={() => setView('home')}>Home</button>
+        <button className={view === 'plan' ? 'on' : ''} onClick={() => setView('plan')}>Plan</button>
+        <button className={view === 'stays' ? 'on' : ''} onClick={() => setView('stays')}>Stays</button>
+        <button className={view === 'chat' ? 'on' : ''} onClick={() => setView('chat')}>Ask Otto</button>
+      </nav>
+      <button className="btn btn-dark sm" onClick={() => setView('plan')}>Plan a trip</button>
+    </header>
+  )
+}
+
+function App() {
+  const [view, setViewRaw] = useState(location.hash.slice(1) || 'home')
+  const [otto, setOtto] = useState(false)
+  const [place, setPlace] = useState(null)
+  const [trips, setTrips] = useState(0) // bump to reset the planet after closing Otto
+  const closeOtto = () => { setOtto(false); setTrips((n) => n + 1) }
+  const setView = (v) => { location.hash = v; setViewRaw(v); window.scrollTo(0, 0) }
+  return (
+    <TripProvider>
+    <div className={'app view-' + view}>
+      <Nav view={view} setView={setView} />
+      {view === 'home' && <Landing key={trips} onLaunch={(p) => { setPlace(p); setOtto(true) }} />}
+      {view === 'home' && otto && (
+        <div className="otto-overlay" onClick={(e) => e.target === e.currentTarget && closeOtto()}>
+          <Chat place={place} goPlan={() => { setOtto(false); setView('plan') }} onClose={closeOtto} />
+        </div>
+      )}
+      {view === 'plan' && <Planner goChat={() => setView('chat')} />}
+      {view === 'stays' && <main className="page"><StaySearch goChat={() => setView('chat')} goPlan={() => setView('plan')} /></main>}
+      {view === 'chat' && <Chat goPlan={() => setView('plan')} />}
     </div>
+    </TripProvider>
   )
 }
 
