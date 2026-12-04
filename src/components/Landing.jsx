@@ -1,61 +1,114 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Globe from 'react-globe.gl'
 import './Landing.css'
 
-// Stylized pins on the visible face of the planet (percent of the globe box).
+const HOME = { lat: 40.64, lng: -73.78 } // JFK, where flights start
 const PLACES = [
-  { city: 'Lisbon', country: 'Portugal', x: 44, y: 38 },
-  { city: 'Tokyo', country: 'Japan', x: 78, y: 40 },
-  { city: 'Miami', country: 'United States', x: 22, y: 47 },
-  { city: 'Cape Town', country: 'South Africa', x: 53, y: 74 },
-  { city: 'Reykjavik', country: 'Iceland', x: 40, y: 20 },
-  { city: 'Bali', country: 'Indonesia', x: 72, y: 64 },
+  { city: 'Lisbon', country: 'Portugal', lat: 38.72, lng: -9.14 },
+  { city: 'Tokyo', country: 'Japan', lat: 35.68, lng: 139.69 },
+  { city: 'Miami', country: 'United States', lat: 25.76, lng: -80.19 },
+  { city: 'Cape Town', country: 'South Africa', lat: -33.92, lng: 18.42 },
+  { city: 'Reykjavik', country: 'Iceland', lat: 64.15, lng: -21.94 },
+  { city: 'Bali', country: 'Indonesia', lat: -8.34, lng: 115.09 },
+  { city: 'Mexico City', country: 'Mexico', lat: 19.43, lng: -99.13 },
+  { city: 'Paris', country: 'France', lat: 48.86, lng: 2.35 },
 ]
 
-// Blobby "continents" drawn twice side by side so the texture can scroll forever.
-const LAND = (
-  <g fill="currentColor">
-    <path d="M60 70c30-20 80-15 95 10s-5 55-30 70-35 50-55 40-25-45-35-70 0-40 25-50z" />
-    <path d="M120 190c20-5 40 10 38 35s-20 60-35 70-20-20-22-45 0-55 19-60z" />
-    <path d="M230 60c40-15 110-10 140 15s10 50-25 55-50 20-80 10-60-20-55-45 0-30 20-35z" />
-    <path d="M250 150c25-5 50 15 45 45s-25 55-40 50-20-35-20-60 0-30 15-35z" />
-    <path d="M340 190c25-10 50 5 45 25s-35 25-50 15-15-30 5-40z" />
-    <path d="M190 30c15-8 35-5 35 8s-20 18-32 12-15-14-3-20z" />
-  </g>
-)
+function useSize() {
+  const [s, setS] = useState({ w: window.innerWidth, h: window.innerHeight - 67 })
+  useEffect(() => {
+    const on = () => setS({ w: window.innerWidth, h: window.innerHeight - 67 })
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return s
+}
 
 function Landing({ onLaunch }) {
-  const [flying, setFlying] = useState(null) // place we are flying to, or 'any'
+  const globe = useRef()
+  const { w, h } = useSize()
+  const [flying, setFlying] = useState(null)
+
+  useEffect(() => {
+    const g = globe.current
+    if (!g) return
+    const c = g.controls()
+    c.autoRotate = true
+    c.autoRotateSpeed = 0.35
+    c.enableZoom = false
+    g.pointOfView({ lat: 25, lng: -30, altitude: 1.75 }, 0)
+  }, [])
 
   function launch(place) {
     if (flying) return
-    setFlying(place || 'any')
-    setTimeout(() => onLaunch(place || null), 1500)
+    const dest = place || PLACES[0]
+    setFlying(dest)
+    const g = globe.current
+    g.controls().autoRotate = false
+    // Camera follows the flight: start over home, then glide to the destination.
+    g.pointOfView({ lat: (HOME.lat + dest.lat) / 2, lng: (HOME.lng + dest.lng) / 2, altitude: 2 }, 900)
+    setTimeout(() => g.pointOfView({ lat: dest.lat, lng: dest.lng, altitude: 1.1 }, 1200), 900)
+    setTimeout(() => onLaunch(place || null), 2300)
   }
 
-  const target = flying && flying !== 'any' ? flying : { x: 50, y: 50 }
+  const arcs = useMemo(() => (flying
+    ? [{ startLat: HOME.lat, startLng: HOME.lng, endLat: flying.lat, endLng: flying.lng }]
+    : []), [flying])
+
+  // Plane rides the arc: a marker that moves along the great circle.
+  const [t, setT] = useState(0)
+  useEffect(() => {
+    if (!flying) return
+    let raf, t0
+    const step = (now) => {
+      t0 ??= now
+      const p = Math.min(1, (now - t0) / 2000)
+      setT(p)
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [flying])
+
+  const plane = flying ? [{ ...interp(HOME, flying, t), plane: true }] : []
 
   return (
     <main className={'landing' + (flying ? ' is-flying' : '')}>
-      <div className="stars" />
-      <div className="globe-wrap">
-        <div className="globe">
-          <svg className="land" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
-            {LAND}
-            <g transform="translate(400 0)">{LAND}</g>
-          </svg>
-          <div className="shade" />
-          {PLACES.map((p) => (
-            <button key={p.city} className="pin" style={{ left: p.x + '%', top: p.y + '%' }}
-              onClick={() => launch(p)} aria-label={`Plan a trip to ${p.city}`}>
-              <i /><span>{p.city}</span>
-            </button>
-          ))}
-        </div>
-        <div className="atmo" />
-        {flying && (
-          <div className="plane" style={{ '--tx': target.x + '%', '--ty': target.y + '%' }}>✈</div>
-        )}
-      </div>
+      <Globe
+        ref={globe}
+        width={w}
+        height={h}
+        backgroundImageUrl="/night-sky.png"
+        globeImageUrl="/earth-blue-marble.jpg"
+        bumpImageUrl="/earth-topology.png"
+        showAtmosphere
+        atmosphereColor="#7fb4ff"
+        atmosphereAltitude={0.2}
+        arcsData={arcs}
+        arcColor={() => ['rgba(255,255,255,.2)', '#ff5a36']}
+        arcStroke={0.6}
+        arcAltitudeAutoScale={0.45}
+        arcDashLength={0.5}
+        arcDashGap={0.15}
+        arcDashAnimateTime={1200}
+        htmlElementsData={[...PLACES, ...plane]}
+        htmlAltitude={(d) => (d.plane ? 0.12 * Math.sin(Math.PI * t) + 0.02 : 0.01)}
+        htmlElementVisibilityModifier={(el, visible) => { el.style.opacity = visible ? 1 : 0; el.style.pointerEvents = visible ? 'auto' : 'none' }}
+        htmlElement={(d) => {
+          const el = document.createElement('button')
+          if (d.plane) {
+            el.className = 'globe-plane'
+            el.textContent = '✈'
+            return el
+          }
+          el.className = 'pin'
+          el.innerHTML = `<i></i><span>${d.city}</span>`
+          el.setAttribute('aria-label', `Plan a trip to ${d.city}`)
+          el.style.pointerEvents = 'auto'
+          el.onclick = () => launch(d)
+          return el
+        }}
+      />
 
       <div className="landing-copy">
         <h1>Where to?</h1>
@@ -63,6 +116,19 @@ function Landing({ onLaunch }) {
       </div>
     </main>
   )
+}
+
+// Point along the great circle from a to b at fraction f.
+function interp(a, b, f) {
+  const r = Math.PI / 180
+  const [la1, lo1, la2, lo2] = [a.lat * r, a.lng * r, b.lat * r, b.lng * r]
+  const d = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2))
+  if (!d) return { lat: a.lat, lng: a.lng }
+  const A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d)
+  const x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2)
+  const y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2)
+  const z = A * Math.sin(la1) + B * Math.sin(la2)
+  return { lat: Math.atan2(z, Math.hypot(x, y)) / r, lng: Math.atan2(y, x) / r }
 }
 
 export default Landing

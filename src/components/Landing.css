@@ -1,55 +1,22 @@
-.landing { position: relative; min-height: calc(100vh - 67px); display: grid; place-items: center;
-  overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #1a2230 0%, #0b0f15 60%, #06080c 100%); }
-.stars { position: absolute; inset: 0; opacity: .7;
-  background-image:
-    radial-gradient(1px 1px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 82% 14%, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 66% 78%, #fff, transparent), radial-gradient(1px 1px at 24% 86%, #fff, transparent),
-    radial-gradient(1px 1px at 91% 58%, #fff, transparent), radial-gradient(1.5px 1.5px at 8% 60%, #fff, transparent),
-    radial-gradient(1px 1px at 48% 8%, #fff, transparent), radial-gradient(1px 1px at 35% 64%, #ffffffaa, transparent);
-  animation: twinkle 6s ease-in-out infinite alternate; }
+.landing { position: relative; height: calc(100vh - 67px); overflow: hidden; background: #04060a; }
 
-.globe-wrap { position: relative; width: min(62vmin, 560px); aspect-ratio: 1; transition: transform 1.2s cubic-bezier(.6,0,.2,1); }
-.globe { position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 35% 30%, #3b7bd6 0%, #1d4f9c 45%, #0c2550 100%); color: #5fbf7f;
-  box-shadow: inset -30px -40px 80px rgba(0,0,0,.55), 0 0 80px rgba(80,150,255,.25); }
-.land { position: absolute; top: 0; left: 0; width: 200%; height: 100%; animation: spin 40s linear infinite; opacity: .92; }
-.shade { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.28), transparent 40%),
-              radial-gradient(circle at 75% 80%, rgba(0,0,0,.5), transparent 60%); }
-.atmo { position: absolute; inset: -6%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, transparent 62%, rgba(120,180,255,.22) 68%, transparent 74%); }
-
-.pin { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; z-index: 2;
-  display: flex; align-items: center; gap: 6px; color: #fff; }
-.pin i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(255,90,54,.7);
-  animation: ping 2s infinite; }
-.pin span { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgba(11,15,21,.7);
-  opacity: 0; transform: translateX(-4px); transition: .2s; white-space: nowrap; }
-.pin:hover span, .pin:focus-visible span { opacity: 1; transform: none; }
+.pin { position: relative; width: 11px; height: 11px; border: 0; background: none; padding: 0; cursor: pointer; color: #fff; }
+.pin i { display: block; width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; background: var(--accent); border: 2px solid #fff;
+  box-shadow: 0 0 0 0 rgba(255,90,54,.7); animation: ping 2s infinite; flex-shrink: 0; }
+.pin span { position: absolute; left: 16px; top: 50%; margin-top: -11px; font: 700 12px 'Plus Jakarta Sans', system-ui, sans-serif; padding: 3px 9px; border-radius: 99px;
+  background: rgba(8,12,18,.75); backdrop-filter: blur(4px); opacity: 0; transform: translateX(-4px); transition: .2s; white-space: nowrap; pointer-events: none; }
+.pin:hover span { opacity: 1; transform: none; }
 .pin:hover i { transform: scale(1.3); }
 
-.landing-copy { position: absolute; bottom: 7vh; text-align: center; color: #fff; z-index: 3; transition: opacity .4s; }
-.landing-copy h1 { margin: 0 0 18px; font-size: clamp(32px, 5vw, 56px); letter-spacing: -.04em; font-weight: 800; }
+.globe-plane { border: 0; background: none; padding: 0; color: #fff; font-size: 30px; line-height: 1; transform: rotate(-20deg);
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)); pointer-events: none; }
+
+.landing-copy { position: absolute; left: 0; right: 0; bottom: 7vh; text-align: center; color: #fff; z-index: 3;
+  transition: opacity .4s, transform .4s; pointer-events: none; }
+.landing-copy > * { pointer-events: auto; }
+.landing-copy h1 { margin: 0 0 18px; font-size: clamp(32px, 5vw, 56px); letter-spacing: -.04em; font-weight: 800;
+  text-shadow: 0 4px 30px rgba(0,0,0,.6); }
 .launch { font-size: 17px; }
+.is-flying .landing-copy { opacity: 0; transform: translateY(20px); }
 
-/* the flight: a plane arcs in from the left, crosses the planet, and the globe zooms toward it */
-.plane { position: absolute; left: -20%; top: 80%; font-size: 44px; color: #fff; z-index: 4;
-  filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); animation: fly 1.4s cubic-bezier(.5,0,.3,1) forwards; }
-.is-flying .landing-copy { opacity: 0; }
-.is-flying .globe-wrap { transform: scale(1.25); }
-.is-flying .land { animation-duration: 8s; }
-
-@keyframes fly {
-  0%   { left: -20%; top: 85%; transform: rotate(-30deg) scale(.6); opacity: 0; }
-  15%  { opacity: 1; }
-  60%  { left: var(--tx); top: var(--ty); transform: rotate(-10deg) scale(1.2); }
-  100% { left: 130%; top: -10%; transform: rotate(-35deg) scale(.5); opacity: 0; }
-}
-@keyframes spin { to { transform: translateX(-50%); } }
 @keyframes ping { 70% { box-shadow: 0 0 0 12px rgba(255,90,54,0); } 100% { box-shadow: 0 0 0 0 rgba(255,90,54,0); } }
-@keyframes twinkle { to { opacity: .35; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .land, .stars, .pin i { animation: none; }
-  .plane { display: none; }
-}
