@@ -1,0 +1,174 @@
+"""Tools the otter can call. Each tool = JSON schema (for Claude) + a Python handler.
+
+Golden rule from the proposal: the model never does budget math. Every write goes
+through the DB, and every tool result hands back the DB's numbers (remaining money,
+day energy) so the model reasons from facts.
+
+jj's activity / food / weather tools plug in with `register_tool(...)` -- see
+`agent/places_fallback.py` for the shape. Until jj's land, the fallbacks are used.
+"""
+import json
+
+from agent import flights, itinerary, state
+from agent.db import q
+
+TOOLS: dict[str, dict] = {}
+
+
+def register_tool(name, description, schema, handler):
+    """schema = JSON-schema 'properties' dict; handler(trip_id, **args) -> dict."""
+    required = [k for k, v in schema.items() if not v.pop("optional", False)]
+    TOOLS[name] = {
+        "spec": {"name": name, "description": description,
+                 "input_schema": {"type": "object", "properties": schema, "required": required}},
+        "handler": handler,
+    }
+
+
+def specs(names=None):
+    return [t["spec"] for n, t in TOOLS.items() if names is None or n in names]
+
+
+def run(trip_id, name, args) -> str:
+    if name not in TOOLS:
+        return json.dumps({"error": f"unknown tool {name}"})
+    try:
+        return json.dumps(TOOLS[name]["handler"](trip_id, **args), default=str)
+    except Exception as e:  # the model sees the error and can recover
+        return json.dumps({"error": f"{type(e).__name__}: {e}"})
+
+
+def _money(trip_id):
+    trip = q.get_trip(trip_id)
+    spent = q.get_total_spent(trip_id)
+    return {"budget": float(trip["budget"]), "spent": spent, "remaining": round(float(trip["budget"]) - spent, 2)}
+
+
+def _day_view(trip_id, day):
+    st = state.load(trip_id)
+    d = itinerary.day_summary(trip_id, day, pace=st["pace"], shape=st["shape"], day_overrides=state.overrides(st))
+    return {"day_number": day, "energy": d["energy"], "energy_cap": d.get("energy_cap"), "feel": d.get("feel"),
+            "items": [{"item_id": i["item_id"], "type": i["item_type"], "name": i["item_name"],
+                       "time_of_day": i["time_of_day"], "cost": i["cost"]} for i in d["items"]]}
+
+
+# ---------------- core tools (Rori) ----------------
+def _get_trip_overview(trip_id):
+    st = state.load(trip_id)
+    it = itinerary.build(trip_id, pace=st["pace"], shape=st["shape"], day_overrides=state.overrides(st))
+    t = it["trip"]
+    return {
+        "destination": f"{t['city']}, {t['country']}", "departing_from": t["departing_from"],
+        "dates": f"{t['start_date']} to {t['end_date']}", "num_days": t["num_days"], "vibe": t["vibe"],
+        "pace": st["pace"], "flight_shape": st["shape"], **_money(trip_id),
+        "days": [{"day": d["day_number"], "energy": f"{d['energy']}/{d['energy_cap']}", "feel": d["feel"],
+                  "items": [f"[{i['item_id']}] {i['time_of_day'] or '-'}: {i['item_name']} (${i['cost']})"
+                            for i in d["items"]]} for d in it["days"]],
+    }
+
+
+def _search_flights(trip_id, max_price=None):
+    t = q.get_trip(trip_id)
+    opts = flights.search_flights(t["departing_from"], t["city"], t["start_date"], t["end_date"], max_price)
+    st = state.load(trip_id)
+    st["flight_options"] = opts
+    state.save(trip_id, st)
+    return {"options": opts, **_money(trip_id)}
+
+
+def select_flight(trip_id, option_id):
+    """Also called directly by the API when the user clicks a flight card."""
+    st = state.load(trip_id)
+    opt = next((o for o in st["flight_options"] if o["option_id"] == option_id), None)
+    if not opt:
+        return {"error": f"no flight option {option_id}; search first"}
+    for it in q.get_trip_items(trip_id):  # one flight per trip
+        if it["item_type"] == "flight":
+            q.remove_item(trip_id, it["item_id"])
+    desc = f"{opt['airline']}, {'direct' if opt['stops'] == 0 else str(opt['stops']) + ' stop(s)'}, " \
+           f"returns {opt['return_departure_time']}"
+    item_id = q.add_flight(trip_id, 1, opt["route"], desc, opt["price"], opt["departure_time"], opt["arrival_time"])
+    if item_id == -1:
+        return {"error": "flight costs more than the whole remaining budget", **_money(trip_id)}
+    st["shape"] = opt["trip_shape"]
+    st["booking_url"] = opt["booking_url"]
+    state.save(trip_id, st)
+    return {"item_id": item_id, "flight": opt, **_money(trip_id)}
+
+
+def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_day, cost, address="", link=""):
+    t = q.get_trip(trip_id)
+    if not 1 <= day_number <= (t["num_days"] or 1):
+        return {"error": f"day must be 1..{t['num_days']}"}
+    before = _day_view(trip_id, day_number)
+    projected = before["energy"] + itinerary.item_energy(
+        {"item_type": item_type, "item_name": item_name, "description": description})
+    if item_type == "activity" and before["energy_cap"] is not None and projected > before["energy_cap"]:
+        return {"error": "too_tiring", "detail": f"Day {day_number} would hit energy {projected}/{before['energy_cap']}. "
+                "Pick something gentler, another day, or remove something.", "day": before}
+    item_id = q.add_item(trip_id, day_number, item_type, item_name, description, time_of_day, float(cost), address, link)
+    if item_id == -1:
+        return {"error": "over_budget", **_money(trip_id)}
+    return {"item_id": item_id, **_money(trip_id), "day": _day_view(trip_id, day_number)}
+
+
+def _remove_item(trip_id, item_id):
+    ok = q.remove_item(trip_id, item_id)
+    return {"removed": bool(ok), **_money(trip_id)}
+
+
+def _get_remaining_budget(trip_id):
+    return {**_money(trip_id), "by_type": q.get_spent_by_type(trip_id)}
+
+
+def _get_day(trip_id, day_number):
+    return _day_view(trip_id, day_number)
+
+
+def _clear_day(trip_id, day_number):
+    q.clear_day(trip_id, day_number)
+    return {"cleared": day_number, **_money(trip_id)}
+
+
+def _set_day_energy(trip_id, day_number, energy_cap):
+    st = state.load(trip_id)
+    st["day_overrides"][str(day_number)] = int(energy_cap)
+    state.save(trip_id, st)
+    return _day_view(trip_id, day_number)
+
+
+def _think(trip_id, label, detail):
+    """Visible reasoning step for t.o's reasoning panel / agent brain tab."""
+    return {"step_number": q.add_step(trip_id, label, detail)}
+
+
+register_tool("get_trip_overview", "Trip facts, money left, pace, flight shape, and every day's items + energy.",
+              {}, _get_trip_overview)
+register_tool("search_flights", "Search round-trip flights for this trip. Returns options with price and trip_shape.",
+              {"max_price": {"type": "number", "description": "Optional price ceiling", "optional": True}},
+              _search_flights)
+register_tool("select_flight", "Book the user's chosen flight option into the trip. Only call after the user picks.",
+              {"option_id": {"type": "string"}}, select_flight)
+register_tool("add_to_day", "Add a hotel, restaurant or activity to a day. The DB rejects it if it breaks the "
+              "money budget, and activities are rejected if they'd exceed that day's energy cap.",
+              {"day_number": {"type": "integer"},
+               "item_type": {"type": "string", "enum": ["hotel", "restaurant", "activity"]},
+               "item_name": {"type": "string"}, "description": {"type": "string"},
+               "time_of_day": {"type": "string", "enum": ["morning", "afternoon", "evening", "night"]},
+               "cost": {"type": "number", "description": "USD for the whole party"},
+               "address": {"type": "string", "optional": True}, "link": {"type": "string", "optional": True}},
+              _add_to_day)
+register_tool("remove_item", "Remove one item by item_id.", {"item_id": {"type": "integer"}}, _remove_item)
+register_tool("get_remaining_budget", "Money from the database: budget, spent, remaining, spent per type.",
+              {}, _get_remaining_budget)
+register_tool("get_day", "Items + energy for one day.", {"day_number": {"type": "integer"}}, _get_day)
+register_tool("clear_day", "Remove everything except the flight from one day so it can be re-planned.",
+              {"day_number": {"type": "integer"}}, _clear_day)
+register_tool("set_day_energy", "Change one day's energy cap (chill≈4, balanced≈8, packed≈11) before re-planning it.",
+              {"day_number": {"type": "integer"}, "energy_cap": {"type": "integer"}}, _set_day_energy)
+register_tool("think", "Log a short visible reasoning step the traveler can watch. Use before big decisions.",
+              {"label": {"type": "string", "description": "3-6 words"},
+               "detail": {"type": "string", "description": "one or two sentences"}}, _think)
+
+# fallbacks for jj's tools -- registered last so jj's real ones can overwrite them
+from agent import places_fallback  # noqa: E402,F401
