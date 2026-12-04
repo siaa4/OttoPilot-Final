@@ -8,8 +8,18 @@
 .pin:hover span { opacity: 1; transform: none; }
 .pin:hover i { transform: scale(1.3); }
 
-.globe-plane { border: 0; background: none; padding: 0; color: #fff; font-size: 30px; line-height: 1; transform: rotate(-20deg);
-  filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)); pointer-events: none; }
+/* takeoff: one clean plane pass, then an orange screen grows from where it exits */
+.takeoff { position: fixed; inset: 67px 0 0; z-index: 30; pointer-events: none; overflow: hidden; }
+.takeoff-plane { position: absolute; left: 0; top: 0; font-size: 56px; line-height: 1; color: #fff;
+  filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); will-change: transform;
+  animation: takeoff 1.1s cubic-bezier(.45,0,.25,1) forwards; }
+.takeoff-wipe { position: absolute; inset: 0; background: var(--accent);
+  clip-path: circle(0% at 82% 22%); animation: wipe .7s 1s cubic-bezier(.7,0,.2,1) forwards; }
+@keyframes takeoff {
+  from { transform: translate(-10vw, 70vh) rotate(-25deg) scale(.7); }
+  to   { transform: translate(82vw, 18vh) rotate(-25deg) scale(1.1); }
+}
+@keyframes wipe { to { clip-path: circle(150% at 82% 22%); } }
 
 .landing-copy { position: absolute; left: 0; right: 0; bottom: 7vh; text-align: center; color: #fff; z-index: 3;
   transition: opacity .4s, transform .4s; pointer-events: none; }

@@ -58,8 +58,8 @@
   border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,.12); font-size: 15px; }
 
 /* Otto over the planet */
-.otto-overlay { position: fixed; inset: 67px 0 0; z-index: 20; display: grid; place-items: center;
-  background: rgba(6,8,12,.45); backdrop-filter: blur(6px); animation: fade .3s both; }
+.otto-overlay { position: fixed; inset: 67px 0 0; z-index: 40; display: grid; place-items: center;
+  background: var(--accent); }
 .otto-overlay .chat-shell { width: min(1100px, 94vw); height: min(760px, 86vh); border-radius: 24px; overflow: hidden;
   background: var(--bg); box-shadow: 0 40px 120px rgba(0,0,0,.5); animation: pop .45s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes fade { from { opacity: 0; } }

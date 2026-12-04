@@ -27,15 +27,17 @@ function App() {
   const [view, setViewRaw] = useState(location.hash.slice(1) || 'home')
   const [otto, setOtto] = useState(false)
   const [place, setPlace] = useState(null)
+  const [trips, setTrips] = useState(0) // bump to reset the planet after closing Otto
+  const closeOtto = () => { setOtto(false); setTrips((n) => n + 1) }
   const setView = (v) => { location.hash = v; setViewRaw(v); window.scrollTo(0, 0) }
   return (
     <TripProvider>
     <div className={'app view-' + view}>
       <Nav view={view} setView={setView} />
-      {view === 'home' && <Landing onLaunch={(p) => { setPlace(p); setOtto(true) }} />}
+      {view === 'home' && <Landing key={trips} onLaunch={(p) => { setPlace(p); setOtto(true) }} />}
       {view === 'home' && otto && (
-        <div className="otto-overlay" onClick={(e) => e.target === e.currentTarget && setOtto(false)}>
-          <Chat place={place} goPlan={() => { setOtto(false); setView('plan') }} onClose={() => setOtto(false)} />
+        <div className="otto-overlay" onClick={(e) => e.target === e.currentTarget && closeOtto()}>
+          <Chat place={place} goPlan={() => { setOtto(false); setView('plan') }} onClose={closeOtto} />
         </div>
       )}
       {view === 'plan' && <Planner goChat={() => setView('chat')} />}
