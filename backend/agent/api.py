@@ -35,6 +35,32 @@ class ChatReq(BaseModel):
     message: str
 
 
+class NewTrip(BaseModel):
+    name: str = "Traveler"
+    email: str = "guest@ottopilot.dev"
+    password: str = "guest"
+    origin: str
+    city: str
+    country: str
+    start: str  # YYYY-MM-DD
+    end: str
+    budget: float
+    vibe: str = ""
+
+
+@router.post("/trips")
+def create_trip(body: NewTrip):
+    """Sign up (or log in) the user, then create a trip with its details."""
+    uid = q.sign_up(body.name, body.email, body.password)
+    if uid == -1:
+        uid = q.login(body.email, body.password)
+    if uid in (-1, None):
+        raise HTTPException(401, "could not sign in")
+    tid = q.create_trip(uid, body.country)
+    q.save_trip_details(tid, body.origin, body.city, body.start, body.end, body.budget, body.vibe)
+    return {"user_id": uid, "trip_id": tid}
+
+
 def _trip(trip_id):
     t = q.get_trip(trip_id)
     if not t:

@@ -1,23 +1,21 @@
 import { useState } from 'react'
+import { useTrip } from '../trip'
 import './StaySearch.css'
 
-function StaySearch() {
-  const [destination, setDestination] = useState('')
-  const [checkIn, setCheckIn] = useState('')
-  const [checkOut, setCheckOut] = useState('')
+// Prefills from the current trip and hands the search to Otto, who has the hotel tools.
+function StaySearch({ goChat, goPlan }) {
+  const { trip, ask } = useTrip()
+  const [destination, setDestination] = useState(trip?.city || '')
+  const [checkIn, setCheckIn] = useState(trip?.start || '')
+  const [checkOut, setCheckOut] = useState(trip?.end || '')
   const [guests, setGuests] = useState(1)
   const [rooms, setRooms] = useState(1)
 
   function handleSearch(event) {
     event.preventDefault()
-
-    console.log({
-      destination,
-      checkIn,
-      checkOut,
-      guests,
-      rooms
-    })
+    if (!trip) return goPlan()
+    goChat()
+    ask(`Find me a place to stay in ${destination} from ${checkIn} to ${checkOut} for ${guests} guest${guests > 1 ? 's' : ''}, ${rooms} room${rooms > 1 ? 's' : ''}, within my budget.`)
   }
 
   return (
@@ -78,7 +76,7 @@ function StaySearch() {
           />
         </div>
 
-        <button type="submit">Search Stays</button>
+        <button type="submit">{trip ? 'Ask Otto for stays' : 'Plan a trip first'}</button>
       </form>
     </div>
   )

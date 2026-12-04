@@ -47,3 +47,20 @@
   .side { display: none; }
   .starters { grid-template-columns: 1fr; }
 }
+
+.trip-start { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(520px, 100%); margin-top: 8px; }
+.trip-start input { border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 13px; background: var(--card); outline: 0; }
+.trip-start input:focus { border-color: var(--accent); }
+.trip-start .wide { grid-column: 1 / -1; }
+.trip-start .err { color: #c0341d; margin: 0; font-weight: 600; }
+.convo { position: relative; }
+.close { position: absolute; top: 14px; right: 16px; z-index: 5; border: 0; background: var(--card); width: 36px; height: 36px;
+  border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,.12); font-size: 15px; }
+
+/* Otto over the planet */
+.otto-overlay { position: fixed; inset: 67px 0 0; z-index: 20; display: grid; place-items: center;
+  background: rgba(6,8,12,.45); backdrop-filter: blur(6px); animation: fade .3s both; }
+.otto-overlay .chat-shell { width: min(1100px, 94vw); height: min(760px, 86vh); border-radius: 24px; overflow: hidden;
+  background: var(--bg); box-shadow: 0 40px 120px rgba(0,0,0,.5); animation: pop .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(30px) scale(.96); } }
