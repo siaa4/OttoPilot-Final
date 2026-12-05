@@ -3,6 +3,7 @@ import { useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import PlaceInput from './PlaceInput'
 import { loadAirports, searchAirports } from '../airports'
+const today = () => new Date().toISOString().slice(0, 10)
 import './Chat.css'
 
 const starters = [
@@ -16,7 +17,7 @@ function TripStart({ place }) {
   const { createTrip } = useTrip()
   const [f, setF] = useState({
     origin: '', city: place?.city || '', country: place?.country || '',
-    start: '2027-03-12', end: '2027-03-15',
+    start: '', end: '',
   })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -41,8 +42,8 @@ function TripStart({ place }) {
     <form className="trip-start" onSubmit={go}>
       <PlaceInput placeholder="From: city or airport (JFK)" value={f.origin} onChange={(v) => setF((x) => ({ ...x, origin: v }))} picked={from} onPick={setFrom} />
       <PlaceInput placeholder="To: city or airport" value={f.city} onChange={(v) => setF((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
-      <input type="date" value={f.start} onChange={set('start')} required />
-      <input type="date" min={f.start} value={f.end} onChange={set('end')} required />
+      <input type="date" min={today()} value={f.start} onChange={set('start')} required />
+      <input type="date" min={f.start || today()} value={f.end} onChange={set('end')} required />
       <button className="btn btn-accent wide" disabled={busy}>{busy ? 'Starting…' : 'Start talking to Otto →'}</button>
       {err && <p className="wide err">{err}</p>}
     </form>

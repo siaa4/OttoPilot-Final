@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import PlaceInput from './PlaceInput'
+const today = () => new Date().toISOString().slice(0, 10)
 import './Planner.css'
 
 const money = (n) => `$${Number(n || 0).toFixed(0)}`
@@ -14,7 +15,7 @@ const PACES = [
 function Planner({ goChat }) {
   const { trip, itin, setItin, createTrip, setChat } = useTrip()
   const [form, setForm] = useState({
-    origin: '', city: '', start: '2027-03-12', end: '2027-03-15', budget: '',
+    origin: '', city: '', start: '', end: '', budget: '',
   })
   const [flights, setFlights] = useState([])
   const [picked, setPicked] = useState(null)
@@ -97,8 +98,8 @@ function Planner({ goChat }) {
             <span>To</span>
             <PlaceInput placeholder="City or airport" value={form.city} onChange={(v) => setForm((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
           </label>
-          <Field label="Leave" type="date" value={form.start} onChange={set('start')} />
-          <Field label="Return" type="date" min={form.start} value={form.end} onChange={set('end')} />
+          <Field label="Leave" type="date" min={today()} value={form.start} onChange={set('start')} />
+          <Field label="Return" type="date" min={form.start || today()} value={form.end} onChange={set('end')} />
           <Field label="Budget ($)" type="number" min="1" placeholder="Total" value={form.budget} onChange={set('budget')} />
           <button className="btn btn-accent" disabled={!!busy}>
             {busy === 'flights' ? 'Searching…' : trip ? 'Start over →' : 'Find flights →'}
