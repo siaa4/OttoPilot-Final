@@ -30,8 +30,14 @@ How you work (this is what makes OttoPilot different from a booking site):
 
 
 def _client():
-    """OTTO_LLM=ollama (free, local) | claude. Defaults to ollama when there's no Anthropic key."""
-    which = os.environ.get("OTTO_LLM") or ("claude" if os.environ.get("ANTHROPIC_API_KEY") else "ollama")
+    """OTTO_LLM=gemini | groq (free + fast, hosted) | ollama (free, local, slow) | claude.
+    With no OTTO_LLM it picks the first key it finds: Gemini, Groq, Anthropic, then Ollama."""
+    which = os.environ.get("OTTO_LLM") or next(
+        (name for name, env in (("gemini", "GEMINI_API_KEY"), ("groq", "GROQ_API_KEY"), ("claude", "ANTHROPIC_API_KEY"))
+         if os.environ.get(env)), "ollama")
+    if which in ("gemini", "groq"):
+        from agent.cloud_llm import CloudClient
+        return CloudClient(which)
     if which == "ollama":
         from agent.local_llm import OllamaClient
         return OllamaClient()
