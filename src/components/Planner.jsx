@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import PlaceInput from './PlaceInput'
+import DateInput from './DateInput'
 const today = () => new Date().toISOString().slice(0, 10)
 import './Planner.css'
 
@@ -52,6 +53,7 @@ function Planner({ goChat }) {
 
   const start = (e) => {
     e.preventDefault()
+    if (from && to && (!form.start || !form.end)) { setErr('Add your travel dates.'); return }
     if (!from || !to) { setErr(`Pick ${!from ? 'your departure airport' : 'your destination airport'} from the list.`); return }
     run('flights', async () => {
       const t = await createTrip({ ...form, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country, budget: Number(form.budget) })
@@ -98,8 +100,10 @@ function Planner({ goChat }) {
             <span>To</span>
             <PlaceInput placeholder="City or airport" value={form.city} onChange={(v) => setForm((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
           </label>
-          <Field label="Leave" type="date" min={today()} onChange={set('start')} />
-          <Field label="Return" type="date" min={form.start || today()} onChange={set('end')} />
+          <label className="pl-field"><span>Leave</span>
+            <DateInput min={today()} onChange={(v) => setForm((x) => ({ ...x, start: v }))} /></label>
+          <label className="pl-field"><span>Return</span>
+            <DateInput min={form.start || today()} onChange={(v) => setForm((x) => ({ ...x, end: v }))} /></label>
           <Field label="Budget ($)" type="number" min="1" placeholder="Total" value={form.budget} onChange={set('budget')} />
           <button className="btn btn-accent" disabled={!!busy}>
             {busy === 'flights' ? 'Searching…' : trip ? 'Start over →' : 'Find flights →'}

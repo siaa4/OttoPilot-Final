@@ -11,7 +11,7 @@
 .place-text b { font-size: 14px; color: var(--ink); }
 .place-text small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .place-list li.on { background: var(--soft); }
-.place-guess { display: block; margin-top: 6px; border: 0; background: var(--soft); color: var(--ink); border-radius: 10px;
-  padding: 6px 10px; font-size: 13px; text-align: left; width: 100%; }
+.place-guess { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: var(--soft);
+  color: var(--ink); border-radius: 8px; padding: 4px 8px; font-size: 12px; white-space: nowrap; }
 .place-guess b { color: var(--accent); }
 .place input[aria-invalid="true"] { border-color: var(--accent) !important; }

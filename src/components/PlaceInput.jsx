@@ -56,8 +56,9 @@ function PlaceInput({ value, onChange, onPick, picked, placeholder, className = 
         </ul>
       )}
       {guess && (
-        <button type="button" className="place-guess" onClick={() => choose(guess)}>
-          Did you mean <b>{airportLabel(guess)} ({guess.code})</b>?
+        <button type="button" className="place-guess" onClick={() => choose(guess)}
+          title={`Did you mean ${airportLabel(guess)} (${guess.code})?`}>
+          Did you mean <b>{guess.code}</b>?
         </button>
       )}
     </div>

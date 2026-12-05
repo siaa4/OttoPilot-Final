@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import PlaceInput from './PlaceInput'
+import DateInput from './DateInput'
 import { loadAirports, searchAirports } from '../airports'
 const today = () => new Date().toISOString().slice(0, 10)
 import './Chat.css'
@@ -30,9 +31,9 @@ function TripStart({ place }) {
       if (a) { setTo(a); setF((x) => ({ ...x, city: `${a.city || a.name} (${a.code})` })) }
     })
   }, [place])
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function go(e) {
     e.preventDefault()
+    if (from && to && (!f.start || !f.end)) { setErr('Add your travel dates.'); return }
     if (!from || !to) { setErr(`Pick ${!from ? 'your departure airport' : 'your destination airport'} from the list.`); return }
     setBusy(true); setErr('')
     try { await createTrip({ ...f, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country }, { kickoff: true }) } catch (x) { setErr(x.message) }
@@ -42,8 +43,8 @@ function TripStart({ place }) {
     <form className="trip-start" onSubmit={go}>
       <PlaceInput placeholder="From: city or airport (JFK)" value={f.origin} onChange={(v) => setF((x) => ({ ...x, origin: v }))} picked={from} onPick={setFrom} />
       <PlaceInput placeholder="To: city or airport" value={f.city} onChange={(v) => setF((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
-      <input type="date" min={today()} onChange={set('start')} required />
-      <input type="date" min={f.start || today()} onChange={set('end')} required />
+      <DateInput placeholder="Leave MM/DD/YYYY" min={today()} onChange={(v) => setF((x) => ({ ...x, start: v }))} />
+      <DateInput placeholder="Return MM/DD/YYYY" min={f.start || today()} onChange={(v) => setF((x) => ({ ...x, end: v }))} />
       <button className="btn btn-accent wide" disabled={busy}>{busy ? 'Starting…' : 'Start talking to Otto →'}</button>
       {err && <p className="wide err">{err}</p>}
     </form>
