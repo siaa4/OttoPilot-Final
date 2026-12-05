@@ -27,12 +27,15 @@ function TripView({ goChat, goPlan }) {
   const flight = useMemo(() => days.flatMap((d) => d.items).find((i) => i.item_type === 'flight'), [days])
   const hotel = useMemo(() => days.flatMap((d) => d.items).find((i) => i.item_type === 'hotel'), [days])
 
-  if (!trip) {
+  const planned = days.some((d) => d.items.some((i) => i.item_type !== 'flight' && i.item_type !== 'hotel'))
+  if (!trip || !planned) {
     return (
       <main className="tv-empty">
-        <h1>No trip yet</h1>
-        <p>Tell Otto where you're going and it'll build the whole thing here.</p>
-        <button className="btn btn-accent" onClick={goChat}>Talk to Otto →</button>
+        <h1>{trip ? `${trip.city} is still being planned` : 'No trip yet'}</h1>
+        <p>{trip
+          ? "Answer Otto's questions and pick your flight and stay. Your map, budget and day-by-day plan show up here once it's ready."
+          : "Tell Otto where you're going. It asks a few questions, lets you pick flights and stays, then builds the whole trip here."}</p>
+        <button className="btn btn-accent" onClick={goChat}>{trip ? 'Continue with Otto →' : 'Talk to Otto →'}</button>
       </main>
     )
   }

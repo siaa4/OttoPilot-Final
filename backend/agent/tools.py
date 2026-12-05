@@ -94,6 +94,8 @@ def select_flight(trip_id, option_id):
     desc = f"{opt['airline']}, {'direct' if opt['stops'] == 0 else str(opt['stops']) + ' stop(s)'}, " \
            f"returns {opt['return_departure_time']}"
     item_id = q.add_flight(trip_id, 1, opt["route"], desc, opt["price"], opt["departure_time"], opt["arrival_time"])
+    if item_id != -1:
+        clear_pending(trip_id)
     if item_id == -1:
         return {"error": "flight costs more than the whole remaining budget", **_money(trip_id)}
     st["shape"] = opt["trip_shape"]
@@ -114,6 +116,8 @@ def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_
         return {"error": "too_tiring", "detail": f"Day {day_number} would hit energy {projected}/{before['energy_cap']}. "
                 "Pick something gentler, another day, or remove something.", "day": before}
     item_id = q.add_item(trip_id, day_number, item_type, item_name, description, time_of_day, float(cost), address, link)
+    if item_id != -1:
+        clear_pending(trip_id)
     if item_id == -1:
         return {"error": "over_budget", **_money(trip_id)}
     if price_options:
@@ -122,6 +126,33 @@ def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_
             {"label": str(o.get("label", ""))[:40], "price": float(o.get("price", 0))} for o in price_options][:4]
         state.save(trip_id, st)
     return {"item_id": item_id, **_money(trip_id), "day": _day_view(trip_id, day_number)}
+
+
+def _show_options(trip_id, kind, options, day_number=None, prompt=""):
+    """Put listings in front of the traveler (cards with photos + prices) and wait for their pick."""
+    st = state.load(trip_id)
+    if kind == "flight":
+        # Flights come from the real search results, so the cards match what select_flight books.
+        ids = {str(o.get("option_id")) for o in options if isinstance(o, dict)}
+        found = [f for f in st.get("flight_options", []) if not ids or f["option_id"] in ids] or st.get("flight_options", [])
+        opts = [{"id": f["option_id"], "name": f"{f['airline']} · {'direct' if not f['stops'] else str(f['stops']) + ' stop'}",
+                 "price": f["price"], "description": f"Lands {str(f['arrival_time']).replace('T', ' ')} · "
+                 f"Day 1: {f['trip_shape']['first_day']}, last day: {f['trip_shape']['last_day']}"} for f in found[:4]]
+    else:
+        opts = [{"id": str(n), "name": str(o.get("name", ""))[:80], "price": float(o.get("price", 0)),
+                 "description": str(o.get("description", ""))[:160], "area": str(o.get("area", ""))[:40]}
+                for n, o in enumerate(options[:4]) if isinstance(o, dict) and o.get("name")]
+    if not opts:
+        return {"error": "no options to show"}
+    st["pending"] = {"kind": kind, "day_number": day_number, "prompt": prompt[:160], "options": opts}
+    state.save(trip_id, st)
+    return {"shown": len(opts), "next": "Stop here and wait for the traveler to pick one."}
+
+
+def clear_pending(trip_id):
+    st = state.load(trip_id)
+    if st.pop("pending", None) is not None:
+        state.save(trip_id, st)
 
 
 def _get_weather(trip_id):
@@ -202,6 +233,17 @@ register_tool("add_to_day", "Add a hotel, restaurant or activity to a day. The D
                                  "items": {"type": "object", "properties": {"label": {"type": "string"},
                                                                             "price": {"type": "number"}}}}},
               _add_to_day)
+register_tool("show_options", "Show the traveler 3-4 listings to choose from as cards (photos and prices are added "
+              "for you). Use for the flight (pass option_ids from search_flights) and the hotel, and for any big "
+              "choice. After calling it, end your turn with one short line and WAIT for their pick.",
+              {"kind": {"type": "string", "enum": ["flight", "hotel", "restaurant", "activity"]},
+               "options": {"type": "array", "description": "flight: [{option_id}]. others: [{name, price, description, area}] "
+                           "with real, named places; price = total USD for the stay/visit",
+                           "items": {"type": "object", "properties": {"option_id": {"type": "string"}, "name": {"type": "string"},
+                                     "price": {"type": "number"}, "description": {"type": "string"}, "area": {"type": "string"}}}},
+               "day_number": {"type": "integer", "optional": True},
+               "prompt": {"type": "string", "optional": True, "description": "Short heading, e.g. 'Pick your hotel'"}},
+              _show_options)
 register_tool("get_weather", "Daily weather for the trip (forecast if soon, otherwise typical for those dates). "
               "Check it before planning: put outdoor things on dry days and museums/food halls on wet ones.",
               {}, _get_weather)

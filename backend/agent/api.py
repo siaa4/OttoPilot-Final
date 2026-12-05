@@ -137,6 +137,12 @@ def itinerary_view(trip_id: int):
     if not it:
         raise HTTPException(404, "trip not found")
     it["booking_url"] = st.get("booking_url")
+    pending = st.get("pending")
+    if pending and pending["kind"] != "flight":
+        city = (it.get("trip") or {}).get("city") or ""
+        for o in pending["options"]:
+            o["image"] = images.photo(o["name"], city)
+    it["pending"] = pending
     opts = st.get("price_options", {})
     for d in it["days"]:
         for i in d["items"]:

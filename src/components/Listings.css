@@ -1,0 +1,17 @@
+.listings { margin: 4px 0 6px 46px; display: flex; flex-direction: column; gap: 10px; animation: pop .4s both; }
+.listings h4 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.listings-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.listing { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
+  transition: border-color .2s, transform .2s; }
+.listing:hover { border-color: var(--ink); transform: translateY(-2px); }
+.listing-photo { position: relative; height: 120px; background: var(--soft) center / cover no-repeat; display: grid; place-items: center; font-size: 32px; }
+.kind-flight .listing-photo { height: 64px; background: linear-gradient(120deg, #0f1419, #26313c); color: #fff; }
+.listing-photo em { position: absolute; left: 10px; top: 10px; font-style: normal; font-size: 10px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .06em; background: #e8f6ec; color: #1f7a3d; padding: 3px 8px; border-radius: 99px; }
+.listing-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.listing-body b { font-size: 15px; line-height: 1.25; }
+.listing-body small { color: var(--muted); font-size: 12px; }
+.listing-body p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.listing-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 10px; }
+.listing-foot > span { font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+.listings-any { align-self: flex-start; border: 0; background: none; color: var(--accent); font-weight: 700; padding: 4px 0; }

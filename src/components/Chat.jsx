@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTrip } from '../trip'
 import ItemCard from './ItemCard'
+import Listings from './Listings'
 import PlaceInput from './PlaceInput'
 import DateInput from './DateInput'
 import { loadAirports, searchAirports } from '../airports'
@@ -115,6 +116,7 @@ function Chat({ goPlan, goTrip, place, onClose }) {
             ))
           )}
           <TripCards itin={itin} goTrip={goTrip} />
+          {!busy && <Listings pending={itin?.pending} onPick={send} disabled={busy} />}
           {busy && <div className="msg otto"><div className="avatar">✈</div><div className="bubble typing"><i /><i /><i /></div></div>}
           <div ref={endRef} />
         </div>
