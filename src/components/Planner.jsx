@@ -98,8 +98,8 @@ function Planner({ goChat }) {
             <span>To</span>
             <PlaceInput placeholder="City or airport" value={form.city} onChange={(v) => setForm((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
           </label>
-          <Field label="Leave" type="date" min={today()} value={form.start} onChange={set('start')} />
-          <Field label="Return" type="date" min={form.start || today()} value={form.end} onChange={set('end')} />
+          <Field label="Leave" type="date" min={today()} onChange={set('start')} />
+          <Field label="Return" type="date" min={form.start || today()} onChange={set('end')} />
           <Field label="Budget ($)" type="number" min="1" placeholder="Total" value={form.budget} onChange={set('budget')} />
           <button className="btn btn-accent" disabled={!!busy}>
             {busy === 'flights' ? 'Searching…' : trip ? 'Start over →' : 'Find flights →'}
