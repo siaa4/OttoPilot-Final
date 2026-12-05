@@ -51,11 +51,12 @@ function TripStart({ place }) {
   )
 }
 
-function TripCards({ itin }) {
+function TripCards({ itin, goTrip }) {
   const days = (itin?.days || []).filter((d) => d.items.some((i) => i.item_type !== 'flight'))
   if (!days.length) return null
   return (
     <div className="chat-trip">
+      {goTrip && <button className="btn btn-dark sm chat-open-trip" onClick={goTrip}>Open full trip: map, budget, PDF →</button>}
       {days.map((d) => (
         <div key={d.day_number}>
           <h4>Day {d.day_number} · ${Number(d.spent).toFixed(0)}</h4>
@@ -68,7 +69,7 @@ function TripCards({ itin }) {
   )
 }
 
-function Chat({ goPlan, place, onClose }) {
+function Chat({ goPlan, goTrip, place, onClose }) {
   const { trip, itin, chat: msgs, ask, thinking: busy } = useTrip()
   const [input, setInput] = useState('')
   const endRef = useRef(null)
@@ -113,7 +114,7 @@ function Chat({ goPlan, place, onClose }) {
               </div>
             ))
           )}
-          <TripCards itin={itin} />
+          <TripCards itin={itin} goTrip={goTrip} />
           {busy && <div className="msg otto"><div className="avatar">✈</div><div className="bubble typing"><i /><i /><i /></div></div>}
           <div ref={endRef} />
         </div>

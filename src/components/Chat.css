@@ -66,3 +66,4 @@
 @keyframes pop { from { opacity: 0; transform: translateY(30px) scale(.96); } }
 
 .msg .bubble { white-space: pre-wrap; }
+.chat-open-trip { align-self: flex-start; }

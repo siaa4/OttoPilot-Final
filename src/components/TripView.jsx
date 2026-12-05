@@ -1,0 +1,147 @@
+import { useEffect, useMemo, useState } from 'react'
+import { api, useTrip } from '../trip'
+import ItemCard from './ItemCard'
+import TripMap from './TripMap'
+import BudgetView from './BudgetView'
+import AgentBrain from './AgentBrain'
+import './TripView.css'
+
+const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`
+const fmtDate = (iso) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '')
+const WX = { clear: '☀️', 'mostly clear': '🌤', 'partly cloudy': '⛅', cloudy: '☁️', fog: '🌫', drizzle: '🌦', rain: '🌧',
+  'heavy rain': '🌧', showers: '🌦', 'heavy showers': '🌧', snow: '🌨', 'heavy snow': '❄️', thunderstorm: '⛈' }
+const TABS = [['itinerary', 'Itinerary'], ['map', 'Map'], ['budget', 'Budget'], ['brain', 'Agent brain']]
+
+// Everything about one trip in one place: plan, map, money, and how Otto built it.
+function TripView({ goChat, goPlan }) {
+  const { trip, itin, setItin, setChat } = useTrip()
+  const [tab, setTab] = useState('itinerary')
+  const [busy, setBusy] = useState(0)
+  const [err, setErr] = useState('')
+
+  useEffect(() => {
+    if (trip) api(`/agent/trips/${trip.trip_id}/itinerary`).then(setItin).catch(() => {})
+  }, [trip?.trip_id])
+
+  const days = itin?.days || []
+  const flight = useMemo(() => days.flatMap((d) => d.items).find((i) => i.item_type === 'flight'), [days])
+  const hotel = useMemo(() => days.flatMap((d) => d.items).find((i) => i.item_type === 'hotel'), [days])
+
+  if (!trip) {
+    return (
+      <main className="tv-empty">
+        <h1>No trip yet</h1>
+        <p>Tell Otto where you're going and it'll build the whole thing here.</p>
+        <button className="btn btn-accent" onClick={goChat}>Talk to Otto →</button>
+      </main>
+    )
+  }
+
+  async function replan(day, request) {
+    setBusy(day); setErr('')
+    setChat((c) => [...c, { role: 'user', text: `Day ${day}: ${request}` }])
+    try {
+      const r = await api(`/agent/trips/${trip.trip_id}/days/${day}/replan`, { request })
+      setChat((c) => [...c, { role: 'otto', text: r.reply }])
+      setItin(r.itinerary)
+    } catch (e) { setErr(e.message) }
+    setBusy(0)
+  }
+
+  const pct = itin && itin.budget ? Math.min(100, (itin.spent / itin.budget) * 100) : 0
+
+  return (
+    <main className="tv">
+      <header className="tv-head">
+        <div className="tv-title">
+          <span className="pill">{trip.origin} → {trip.city}</span>
+          <h1>{trip.city}{trip.country && trip.country !== trip.city ? <em>, {trip.country}</em> : null}</h1>
+          <p>{fmtDate(trip.start)} – {fmtDate(trip.end)} · {days.length} day{days.length === 1 ? '' : 's'}
+            {flight && <> · ✈ {flight.item_name.replace(/\s*\(round trip\)/, '')}</>}
+            {hotel && <> · 🛏 {hotel.item_name}</>}</p>
+        </div>
+        <div className="tv-money">
+          <div className="tv-ring" style={{ '--p': pct }}><span>{Math.round(pct)}%</span></div>
+          <div>
+            <b>{itin?.budget ? money(itin.remaining) : '—'}</b>
+            <span>{itin?.budget ? `left of ${money(itin.budget)}` : 'Budget not set yet'}</span>
+          </div>
+        </div>
+        <div className="tv-actions no-print">
+          <button className="btn btn-ghost sm" onClick={goChat}>Ask Otto</button>
+          <button className="btn btn-dark sm" onClick={() => window.print()} disabled={!days.length}>Download PDF</button>
+        </div>
+      </header>
+
+      {days.some((d) => d.weather) && (
+        <div className="tv-wx">
+          {days.map((d) => d.weather && (
+            <div key={d.day_number} className={'tv-wx-day' + (d.weather.wet ? ' wet' : '')}>
+              <span>Day {d.day_number}</span>
+              <b>{WX[d.weather.summary] || '🌡'} {Math.round(d.weather.high_c)}°</b>
+              <small>{d.weather.summary}</small>
+            </div>
+          ))}
+          <p className="tv-wx-note">{days[0]?.weather?.source === 'typical' ? 'Typical weather for these dates' : 'Forecast'}</p>
+        </div>
+      )}
+
+      <nav className="tv-tabs no-print">
+        {TABS.map(([id, label]) => (
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
+        ))}
+      </nav>
+      {err && <p className="tv-err">{err}</p>}
+
+      {!days.some((d) => d.items.some((i) => i.item_type !== 'flight')) && tab !== 'brain' ? (
+        <div className="tv-blank">
+          <p>Otto hasn't filled in the days yet.</p>
+          <button className="btn btn-accent" onClick={goChat}>Finish planning with Otto →</button>
+          <button className="btn btn-ghost" onClick={goPlan}>Pick flights step by step</button>
+        </div>
+      ) : (
+        <>
+          <section className={'tv-panel print-show' + (tab === 'itinerary' ? '' : ' hide')}>
+            {days.map((d) => <DayBlock key={d.day_number} d={d} busy={busy === d.day_number} disabled={!!busy} onReplan={replan} />)}
+          </section>
+          {tab === 'map' && <section className="tv-panel"><TripMap itin={itin} /></section>}
+          {tab === 'budget' && <section className="tv-panel"><BudgetView itin={itin} /></section>}
+        </>
+      )}
+      {tab === 'brain' && <section className="tv-panel"><AgentBrain tripId={trip.trip_id} /></section>}
+    </main>
+  )
+}
+
+function DayBlock({ d, busy, disabled, onReplan }) {
+  const [req, setReq] = useState('')
+  const items = d.items.filter((i) => i.item_type !== 'flight')
+  const flight = d.items.find((i) => i.item_type === 'flight')
+  return (
+    <article className="tv-day">
+      <aside>
+        <span className="tv-day-n">Day {d.day_number}</span>
+        <span className={'pl-feel ' + d.feel}>{d.feel}</span>
+        <div className="tv-energy">
+          {Array.from({ length: Math.max(d.energy_cap, d.energy) }, (_, k) => (
+            <i key={k} className={k < d.energy ? (k >= d.energy_cap ? 'over' : 'on') : ''} />
+          ))}
+        </div>
+        <small>{d.energy}/{d.energy_cap} energy · {money(d.spent)}</small>
+        {d.weather && <small>{WX[d.weather.summary]} {d.weather.summary}, {Math.round(d.weather.high_c)}°C</small>}
+        {flight && <small>✈ {flight.description || 'Flight day'}</small>}
+      </aside>
+      <div>
+        <div className="tv-items">
+          {items.length ? items.map((i) => <ItemCard key={i.item_id} item={i} />) : <p className="pl-muted">Rest day. Nothing planned.</p>}
+        </div>
+        <form className="pl-replan no-print" onSubmit={(e) => { e.preventDefault(); onReplan(d.day_number, req || 'make it less demanding'); setReq('') }}>
+          <input value={req} onChange={(e) => setReq(e.target.value)} placeholder={`Change Day ${d.day_number}… e.g. "it's raining" or "make it chill"`} />
+          <button disabled={disabled}>{busy ? 'Otto is re-planning…' : 'Re-plan'}</button>
+        </form>
+      </div>
+    </article>
+  )
+}
+
+export default TripView

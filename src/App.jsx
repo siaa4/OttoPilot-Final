@@ -3,6 +3,7 @@ import StaySearch from './components/StaySearch'
 import Chat from './components/Chat'
 import Planner from './components/Planner'
 import Landing from './components/Landing'
+import TripView from './components/TripView'
 import { TripProvider } from './trip'
 import { loadAirports } from './airports'
 
@@ -19,6 +20,7 @@ function Nav({ view, setView }) {
       <nav className="nav-links">
         <button className={view === 'home' ? 'on' : ''} onClick={() => setView('home')}>Home</button>
         <button className={view === 'plan' ? 'on' : ''} onClick={() => setView('plan')}>Plan</button>
+        <button className={view === 'trip' ? 'on' : ''} onClick={() => setView('trip')}>My trip</button>
         <button className={view === 'stays' ? 'on' : ''} onClick={() => setView('stays')}>Stays</button>
         <button className={view === 'chat' ? 'on' : ''} onClick={() => setView('chat')}>Ask Otto</button>
       </nav>
@@ -41,12 +43,13 @@ function App() {
       {view === 'home' && <Landing key={trips} onLaunch={(p) => { setPlace(p); setOtto(true) }} />}
       {view === 'home' && otto && (
         <div className="otto-overlay" onClick={(e) => e.target === e.currentTarget && closeOtto()}>
-          <Chat place={place} goPlan={() => { setOtto(false); setView('plan') }} onClose={closeOtto} />
+          <Chat place={place} goPlan={() => { setOtto(false); setView('plan') }} goTrip={() => { setOtto(false); setView('trip') }} onClose={closeOtto} />
         </div>
       )}
-      {view === 'plan' && <Planner goChat={() => setView('chat')} />}
+      {view === 'plan' && <Planner goChat={() => setView('chat')} goTrip={() => setView('trip')} />}
       {view === 'stays' && <main className="page"><StaySearch goChat={() => setView('chat')} goPlan={() => setView('plan')} /></main>}
-      {view === 'chat' && <Chat goPlan={() => setView('plan')} />}
+      {view === 'chat' && <Chat goPlan={() => setView('plan')} goTrip={() => setView('trip')} />}
+      {view === 'trip' && <TripView goChat={() => setView('chat')} goPlan={() => setView('plan')} />}
     </div>
     </TripProvider>
   )

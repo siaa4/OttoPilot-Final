@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 
 // One trip shared by Plan, Ask Otto and Stays. Talks to the agent API (backend/agent/api.py).
 export async function api(path, body) {
@@ -20,9 +20,17 @@ export async function api(path, body) {
 const TripCtx = createContext(null)
 
 export function TripProvider({ children }) {
-  const [trip, setTrip] = useState(null) // { trip_id, user_id, city, ... }
+  // Remember the current trip across reloads.
+  const [trip, setTrip] = useState(() => { try { return JSON.parse(localStorage.getItem('otto.trip')) } catch { return null } })
+  useEffect(() => {
+    if (trip) localStorage.setItem('otto.trip', JSON.stringify(trip))
+    else localStorage.removeItem('otto.trip')
+  }, [trip])
   const [itin, setItin] = useState(null)
   const [chat, setChat] = useState([]) // { role: 'user' | 'otto', text }
+  useEffect(() => {
+    if (trip && !itin) api(`/agent/trips/${trip.trip_id}/itinerary`).then(setItin).catch(() => setTrip(null))
+  }, [trip?.trip_id])
   const [thinking, setThinking] = useState(false) // Otto is writing a reply
 
   async function createTrip(details, { kickoff = false } = {}) {

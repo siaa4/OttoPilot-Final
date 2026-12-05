@@ -20,3 +20,9 @@
 .chat-trip h4 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .chat-trip-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 .chat-trip-row .item-photo { height: 110px; }
+.item-meta { display: flex; gap: 8px; align-items: center; min-height: 0; }
+.item-meta:empty { display: none; }
+.item-tier { font-weight: 800; letter-spacing: .05em; font-size: 13px; color: var(--ink); }
+.item-tier i { font-style: normal; color: var(--line); }
+.item-deal { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #1f7a3d;
+  background: #e8f6ec; padding: 2px 8px; border-radius: 99px; }

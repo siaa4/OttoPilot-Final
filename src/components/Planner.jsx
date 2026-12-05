@@ -13,7 +13,7 @@ const PACES = [
   { id: 'packed', label: 'Packed', note: 'See it all, sleep on the plane' },
 ]
 
-function Planner({ goChat }) {
+function Planner({ goChat, goTrip }) {
   const { trip, itin, setItin, createTrip, setChat } = useTrip()
   const [form, setForm] = useState({
     origin: '', city: '', start: '', end: '', budget: '',
@@ -170,6 +170,7 @@ function Planner({ goChat }) {
               </div>
             </div>
             <button className="btn btn-ghost pl-wide" onClick={goChat}>Ask Otto about this trip →</button>
+            {itin && <button className="btn btn-dark pl-wide" onClick={goTrip}>Open trip: map, budget, PDF →</button>}
           </aside>
         </div>
       )}

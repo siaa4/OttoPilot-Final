@@ -8,7 +8,7 @@ Run standalone for testing:  uvicorn agent.api:app --reload
 from fastapi import APIRouter, FastAPI, HTTPException
 from pydantic import BaseModel
 
-from agent import images, itinerary, loop, places, state, tools
+from agent import geo, images, itinerary, loop, places, state, tools, weather
 from agent.db import q
 
 router = APIRouter(prefix="/agent", tags=["agent"])
@@ -141,7 +141,13 @@ def itinerary_view(trip_id: int):
     for d in it["days"]:
         for i in d["items"]:
             i["price_options"] = opts.get(str(i.get("item_id")), [])
-    return images.attach(it)
+    images.attach(it)
+    geo.attach(it)
+    t = it["trip"]
+    wx = weather.daily(*it["center"], t["start_date"], t["end_date"]) if it.get("center") and t.get("start_date") else []
+    for d, w in zip(it["days"], wx):
+        d["weather"] = w
+    return it
 
 
 @router.get("/trips/{trip_id}/steps")

@@ -7,9 +7,10 @@ day energy) so the model reasons from facts.
 jj's activity / food / weather tools plug in with `register_tool(...)` -- see
 `agent/places_fallback.py` for the shape. Until jj's land, the fallbacks are used.
 """
+import inspect
 import json
 
-from agent import flights, itinerary, state
+from agent import flights, geo, itinerary, state, weather
 from agent.db import q
 
 TOOLS: dict[str, dict] = {}
@@ -32,8 +33,13 @@ def specs(names=None):
 def run(trip_id, name, args) -> str:
     if name not in TOOLS:
         return json.dumps({"error": f"unknown tool {name}"})
+    handler = TOOLS[name]["handler"]
+    # Models sometimes add fields the tool doesn't take; drop them instead of failing the call.
+    params = inspect.signature(handler).parameters
+    if not any(p.kind == p.VAR_KEYWORD for p in params.values()):
+        args = {k: v for k, v in args.items() if k in params}
     try:
-        return json.dumps(TOOLS[name]["handler"](trip_id, **args), default=str)
+        return json.dumps(handler(trip_id, **args), default=str)
     except Exception as e:  # the model sees the error and can recover
         return json.dumps({"error": f"{type(e).__name__}: {e}"})
 
@@ -118,6 +124,16 @@ def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_
     return {"item_id": item_id, **_money(trip_id), "day": _day_view(trip_id, day_number)}
 
 
+def _get_weather(trip_id):
+    t = q.get_trip(trip_id)
+    c = geo.city_center(t)
+    if not c:
+        return {"error": "couldn't find the city on the map"}
+    days = weather.daily(c[0], c[1], t["start_date"], t["end_date"])
+    return {"days": [{"day_number": n + 1, **w} for n, w in enumerate(days)],
+            "note": "source=typical means last year's weather on these dates, not a forecast"}
+
+
 def _update_trip(trip_id, budget=None, vibe=None, travelers=None, notes=None):
     """Save what the traveler told Otto. Budget lives in the DB; the rest is agent state."""
     t = q.get_trip(trip_id)
@@ -186,6 +202,9 @@ register_tool("add_to_day", "Add a hotel, restaurant or activity to a day. The D
                                  "items": {"type": "object", "properties": {"label": {"type": "string"},
                                                                             "price": {"type": "number"}}}}},
               _add_to_day)
+register_tool("get_weather", "Daily weather for the trip (forecast if soon, otherwise typical for those dates). "
+              "Check it before planning: put outdoor things on dry days and museums/food halls on wet ones.",
+              {}, _get_weather)
 register_tool("update_trip", "Save the traveler's answers: total budget in USD, vibe/interests, who's going, and any "
               "other notes (diet, mobility, must-sees). Call this as soon as they tell you, before planning.",
               {"budget": {"type": "number", "optional": True}, "vibe": {"type": "string", "optional": True},

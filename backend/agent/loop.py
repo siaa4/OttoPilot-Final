@@ -29,6 +29,9 @@ How you work (this is what makes OttoPilot different from a booking site):
 - If the budget is 0 it hasn't been set: ask for it before adding anything. Save every answer with `update_trip`.
 - When you add a hotel, restaurant or activity, always pass `price_options`: 2-3 realistic tiers for that kind
   of thing in that city (e.g. hostel / boutique / luxury), cheapest first, and set `cost` to the tier that fits.
+- Be fast: when you know several things to add, make all those tool calls in ONE reply (e.g. a whole day's
+  add_to_day calls together). Use `think` once per day at most.
+- Call `get_weather` before filling days: outdoor plans on dry days, indoor ones on wet days, and say so in a `think`.
 - Use real, named places that exist, so the traveler can look them up (photos are matched by name).
   `item_name` is just the place's name: no "or similar", no parentheses, no extra words.
 - Treat the traveler's restrictions (diet, mobility) as hard rules. Check each restaurant against them
@@ -52,6 +55,33 @@ def _client():
     return anthropic.Anthropic()
 
 
+def _log_tool(trip_id, name, args, out):
+    """Every tool call becomes a visible step (the reasoning panel and Agent Brain read these)."""
+    if name == "think":
+        return  # think already logs itself
+    err = out.get("error") if isinstance(out, dict) else None
+    if name == "add_to_day":
+        label = f"{'Rejected' if err else 'Added'}: {args.get('item_name', '')}"
+        detail = (f"Day {args.get('day_number')} · {args.get('item_type')} · ${args.get('cost')}"
+                  + (f" · {err.replace('_', ' ')}" if err else f" · ${out.get('remaining', '?')} left"))
+    else:
+        nice = {"get_trip_overview": "Read the trip", "search_flights": "Searched flights",
+                "get_remaining_budget": "Budget check", "get_weather": "Checked the weather",
+                "update_trip": "Saved your answers", "remove_item": "Removed an item", "clear_day": "Cleared a day",
+                "set_day_energy": "Changed a day's energy", "get_day": "Looked at a day"}
+        label = nice.get(name, name.replace("_", " ").capitalize())
+        if name == "get_weather" and isinstance(out, dict) and out.get("days"):
+            detail = ", ".join(f"Day {d['day_number']} {d['summary']}" for d in out["days"][:7])
+        elif name == "get_remaining_budget" and isinstance(out, dict):
+            detail = f"${out.get('spent', 0):.0f} of ${out.get('budget', 0):.0f} used"
+        else:
+            detail = err or ", ".join(f"{k}: {v}" for k, v in args.items())[:140] or "-"
+    try:
+        q.add_step(trip_id, label, detail)
+    except Exception:  # logging must never break planning
+        pass
+
+
 def run(trip_id, instruction, history=None, client=None, tool_names=None) -> dict:
     """Generic loop. Returns {"reply": final text, "tool_calls": [...]}"""
     client = client or _client()
@@ -69,7 +99,9 @@ def run(trip_id, instruction, history=None, client=None, tool_names=None) -> dic
             if getattr(b, "type", "") != "tool_use":
                 continue
             out = tools.run(trip_id, b.name, dict(b.input))
-            calls.append({"tool": b.name, "input": b.input, "output": json.loads(out)})
+            parsed = json.loads(out)
+            calls.append({"tool": b.name, "input": b.input, "output": parsed})
+            _log_tool(trip_id, b.name, dict(b.input), parsed)
             results.append({"type": "tool_result", "tool_use_id": b.id, "content": out})
         messages.append({"role": "user", "content": results})
     q.add_step(trip_id, "Stopped early", f"Hit the {MAX_TURNS}-step safety limit.")
