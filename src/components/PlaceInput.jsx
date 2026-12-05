@@ -1,33 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
-import { api } from '../trip'
+import { useEffect, useMemo, useState } from 'react'
+import { airportLabel, loadAirports, searchAirports } from '../airports'
 import './PlaceInput.css'
 
-// City box with a typo-tolerant dropdown ("lisbn" -> Lisbon, Portugal) and a "Did you mean…?" nudge.
-// `value` is the text; `onPick(place)` fires with {city, country, label} once a real place is chosen.
-function PlaceInput({ value, onChange, onPick, picked, placeholder, className = '', inputProps = {} }) {
-  const [list, setList] = useState([])
-  const [exact, setExact] = useState(false)
+// Airport box: suggestions update on every keystroke, by code (JFK), city (new yrok) or airport name.
+// `onPick(airport)` fires with {code, name, city, country} once a real airport is chosen.
+function PlaceInput({ value, onChange, onPick, picked, placeholder, className = '' }) {
+  const [ready, setReady] = useState(false)
   const [open, setOpen] = useState(false)
   const [hi, setHi] = useState(0)
   const [touched, setTouched] = useState(false)
-  const seq = useRef(0)
 
-  useEffect(() => {
-    if (picked || value.trim().length < 2) { setList([]); return }
-    const n = ++seq.current
-    const t = setTimeout(async () => {
-      try {
-        const r = await api(`/agent/places?q=${encodeURIComponent(value)}`)
-        if (n !== seq.current) return
-        setList(r.suggestions || []); setExact(r.exact); setHi(0)
-      } catch { /* suggestions are optional */ }
-    }, 220)
-    return () => clearTimeout(t)
-  }, [value, picked])
+  useEffect(() => { loadAirports().then(() => setReady(true)) }, [])
 
-  function choose(p) {
-    onPick(p)
-    onChange(p.city)
+  const list = useMemo(() => (ready && !picked ? searchAirports(value) : []), [ready, value, picked])
+
+  function choose(a) {
+    onPick(a)
+    onChange(`${a.city || a.name} (${a.code})`)
     setOpen(false)
   }
 
@@ -44,31 +33,31 @@ function PlaceInput({ value, onChange, onPick, picked, placeholder, className = 
   return (
     <div className={'place ' + className}>
       <input
-        {...inputProps}
         value={value}
         placeholder={placeholder}
         autoComplete="off"
-        onChange={(e) => { onChange(e.target.value); onPick(null); setOpen(true); setTouched(false) }}
+        onChange={(e) => { onChange(e.target.value); onPick(null); setOpen(true); setTouched(false); setHi(0) }}
         onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => { setOpen(false); setTouched(true) }, 150)}
+        onBlur={() => setTimeout(() => { setOpen(false); setTouched(true) }, 120)}
         onKeyDown={onKey}
         aria-invalid={!!guess}
         required
       />
-      {picked && <span className="place-ok" title={picked.label}>✓</span>}
-      {open && list.length > 0 && !picked && (
+      {picked && <span className="place-ok" title={picked.name}>✓</span>}
+      {open && list.length > 0 && (
         <ul className="place-list" role="listbox">
-          {list.map((p, i) => (
-            <li key={p.label} role="option" aria-selected={i === hi}
-              className={i === hi ? 'on' : ''} onMouseDown={() => choose(p)} onMouseEnter={() => setHi(i)}>
-              <b>{p.city}</b><span>{p.label.replace(p.city + ', ', '')}</span>
+          {list.map((a, i) => (
+            <li key={a.code} role="option" aria-selected={i === hi}
+              className={i === hi ? 'on' : ''} onMouseDown={() => choose(a)} onMouseEnter={() => setHi(i)}>
+              <span className="place-code">{a.code}</span>
+              <span className="place-text"><b>{airportLabel(a)}</b><small>{a.name}</small></span>
             </li>
           ))}
         </ul>
       )}
       {guess && (
         <button type="button" className="place-guess" onClick={() => choose(guess)}>
-          {exact ? 'Which one? ' : 'Did you mean '}<b>{guess.label}</b>?
+          Did you mean <b>{airportLabel(guess)} ({guess.code})</b>?
         </button>
       )}
     </div>

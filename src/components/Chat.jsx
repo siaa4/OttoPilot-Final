@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import PlaceInput from './PlaceInput'
+import { loadAirports, searchAirports } from '../airports'
 import './Chat.css'
 
 const starters = [
@@ -20,19 +21,26 @@ function TripStart({ place }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [from, setFrom] = useState(null)
-  const [to, setTo] = useState(place ? { city: place.city, country: place.country, label: `${place.city}, ${place.country}` } : null)
+  const [to, setTo] = useState(null)
+  useEffect(() => {
+    if (!place) return
+    loadAirports().then(() => {
+      const a = searchAirports(place.city, 1)[0]
+      if (a) { setTo(a); setF((x) => ({ ...x, city: `${a.city || a.name} (${a.code})` })) }
+    })
+  }, [place])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function go(e) {
     e.preventDefault()
-    if (!from || !to) { setErr(`Pick ${!from ? 'where you\'re leaving from' : 'where you\'re going'} from the list.`); return }
+    if (!from || !to) { setErr(`Pick ${!from ? 'your departure airport' : 'your destination airport'} from the list.`); return }
     setBusy(true); setErr('')
-    try { await createTrip({ ...f, origin: from.city, city: to.city, country: to.country }, { kickoff: true }) } catch (x) { setErr(x.message) }
+    try { await createTrip({ ...f, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country }, { kickoff: true }) } catch (x) { setErr(x.message) }
     setBusy(false)
   }
   return (
     <form className="trip-start" onSubmit={go}>
-      <PlaceInput placeholder="From" value={f.origin} onChange={(v) => setF((x) => ({ ...x, origin: v }))} picked={from} onPick={setFrom} />
-      <PlaceInput placeholder="To" value={f.city} onChange={(v) => setF((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
+      <PlaceInput placeholder="From: city or airport (JFK)" value={f.origin} onChange={(v) => setF((x) => ({ ...x, origin: v }))} picked={from} onPick={setFrom} />
+      <PlaceInput placeholder="To: city or airport" value={f.city} onChange={(v) => setF((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
       <input type="date" value={f.start} onChange={set('start')} required />
       <input type="date" min={f.start} value={f.end} onChange={set('end')} required />
       <button className="btn btn-accent wide" disabled={busy}>{busy ? 'Starting…' : 'Start talking to Otto →'}</button>

@@ -51,9 +51,9 @@ function Planner({ goChat }) {
 
   const start = (e) => {
     e.preventDefault()
-    if (!from || !to) { setErr(`Pick ${!from ? 'where you\'re leaving from' : 'where you\'re going'} from the list.`); return }
+    if (!from || !to) { setErr(`Pick ${!from ? 'your departure airport' : 'your destination airport'} from the list.`); return }
     run('flights', async () => {
-      const t = await createTrip({ ...form, origin: from.city, city: to.city, country: to.country, budget: Number(form.budget) })
+      const t = await createTrip({ ...form, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country, budget: Number(form.budget) })
       setSteps([]); setPicked(null); lastStep.current = 0
       const f = await api(`/agent/trips/${t.trip_id}/flights/search`, {})
       setFlights(f.options || [])
@@ -91,11 +91,11 @@ function Planner({ goChat }) {
         <form className="pl-form" onSubmit={start}>
           <label className="pl-field">
             <span>From</span>
-            <PlaceInput placeholder="City" value={form.origin} onChange={(v) => setForm((x) => ({ ...x, origin: v }))} picked={from} onPick={setFrom} />
+            <PlaceInput placeholder="City or airport (JFK)" value={form.origin} onChange={(v) => setForm((x) => ({ ...x, origin: v }))} picked={from} onPick={setFrom} />
           </label>
           <label className="pl-field">
             <span>To</span>
-            <PlaceInput placeholder="Where to?" value={form.city} onChange={(v) => setForm((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
+            <PlaceInput placeholder="City or airport" value={form.city} onChange={(v) => setForm((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
           </label>
           <Field label="Leave" type="date" value={form.start} onChange={set('start')} />
           <Field label="Return" type="date" min={form.start} value={form.end} onChange={set('end')} />

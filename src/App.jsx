@@ -4,6 +4,10 @@ import Chat from './components/Chat'
 import Planner from './components/Planner'
 import Landing from './components/Landing'
 import { TripProvider } from './trip'
+import { loadAirports } from './airports'
+
+// Warm the airport list in the background so the From/To dropdowns are instant.
+setTimeout(loadAirports, 1500)
 import './App.css'
 
 function Nav({ view, setView }) {
