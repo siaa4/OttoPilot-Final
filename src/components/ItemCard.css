@@ -1,0 +1,22 @@
+.item-card { display: flex; flex-direction: column; background: var(--card); border: 1.5px solid var(--line);
+  border-radius: 16px; overflow: hidden; animation: pl-rise .4s both; }
+.item-photo { position: relative; height: 130px; background: var(--soft) center / cover no-repeat;
+  display: grid; place-items: center; font-size: 34px; }
+.item-photo em { position: absolute; left: 10px; top: 10px; font-style: normal; font-size: 10px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .08em; padding: 3px 9px; border-radius: 99px;
+  background: rgba(15,20,25,.72); color: #fff; }
+.item-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+.item-top { display: flex; gap: 10px; align-items: baseline; }
+.item-top b { flex: 1; font-size: 15px; line-height: 1.25; }
+.item-cost { font-weight: 800; color: var(--accent); }
+.item-body p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.item-tiers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.item-tiers span { font-size: 11px; padding: 4px 9px; border-radius: 99px; background: var(--bg); color: var(--muted);
+  border: 1px solid var(--line); }
+.item-tiers span.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* trip cards inside the chat */
+.chat-trip { display: flex; flex-direction: column; gap: 14px; margin: 6px 0 6px 46px; }
+.chat-trip h4 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.chat-trip-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.chat-trip-row .item-photo { height: 110px; }

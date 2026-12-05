@@ -64,3 +64,5 @@
   background: var(--bg); box-shadow: 0 40px 120px rgba(0,0,0,.5); animation: pop .45s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(30px) scale(.96); } }
+
+.msg .bubble { white-space: pre-wrap; }

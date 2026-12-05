@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, useTrip } from '../trip'
+import ItemCard from './ItemCard'
+import PlaceInput from './PlaceInput'
 import './Planner.css'
 
 const money = (n) => `$${Number(n || 0).toFixed(0)}`
@@ -12,8 +14,7 @@ const PACES = [
 function Planner({ goChat }) {
   const { trip, itin, setItin, createTrip, setChat } = useTrip()
   const [form, setForm] = useState({
-    origin: 'JFK', city: 'Lisbon', country: 'Portugal', vibe: 'foodie',
-    start: '2027-03-12', end: '2027-03-15', budget: 1500,
+    origin: '', city: '', start: '2027-03-12', end: '2027-03-15', budget: '',
   })
   const [flights, setFlights] = useState([])
   const [picked, setPicked] = useState(null)
@@ -21,6 +22,8 @@ function Planner({ goChat }) {
   const [steps, setSteps] = useState([])
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
+  const [from, setFrom] = useState(null)
+  const [to, setTo] = useState(null)
   const lastStep = useRef(0)
 
   async function pollSteps(tid = trip?.trip_id) {
@@ -48,8 +51,9 @@ function Planner({ goChat }) {
 
   const start = (e) => {
     e.preventDefault()
+    if (!from || !to) { setErr(`Pick ${!from ? 'where you\'re leaving from' : 'where you\'re going'} from the list.`); return }
     run('flights', async () => {
-      const t = await createTrip({ ...form, budget: Number(form.budget) })
+      const t = await createTrip({ ...form, origin: from.city, city: to.city, country: to.country, budget: Number(form.budget) })
       setSteps([]); setPicked(null); lastStep.current = 0
       const f = await api(`/agent/trips/${t.trip_id}/flights/search`, {})
       setFlights(f.options || [])
@@ -85,13 +89,17 @@ function Planner({ goChat }) {
         <span className="pill">Plan a trip</span>
         <h1>Where to, and how much <em>energy</em> do you have?</h1>
         <form className="pl-form" onSubmit={start}>
-          <Field label="From" value={form.origin} onChange={set('origin')} />
-          <Field label="To" value={form.city} onChange={set('city')} />
-          <Field label="Country" value={form.country} onChange={set('country')} />
-          <Field label="Vibe" value={form.vibe} onChange={set('vibe')} />
+          <label className="pl-field">
+            <span>From</span>
+            <PlaceInput placeholder="City" value={form.origin} onChange={(v) => setForm((x) => ({ ...x, origin: v }))} picked={from} onPick={setFrom} />
+          </label>
+          <label className="pl-field">
+            <span>To</span>
+            <PlaceInput placeholder="Where to?" value={form.city} onChange={(v) => setForm((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
+          </label>
           <Field label="Leave" type="date" value={form.start} onChange={set('start')} />
           <Field label="Return" type="date" min={form.start} value={form.end} onChange={set('end')} />
-          <Field label="Budget ($)" type="number" min="1" value={form.budget} onChange={set('budget')} />
+          <Field label="Budget ($)" type="number" min="1" placeholder="Total" value={form.budget} onChange={set('budget')} />
           <button className="btn btn-accent" disabled={!!busy}>
             {busy === 'flights' ? 'Searching…' : trip ? 'Start over →' : 'Find flights →'}
           </button>
@@ -215,16 +223,10 @@ function Day({ d, busy, disabled, onReplan }) {
         ))}
         <span className="pl-muted">{d.energy}/{d.energy_cap} energy</span>
       </div>
-      <ul>
-        {d.items.length === 0 && <li className="pl-muted">Nothing planned. Rest day.</li>}
-        {d.items.map((i, k) => (
-          <li key={k}>
-            <span className="pl-when">{i.item_type === 'flight' ? '✈ flight' : i.time_of_day}</span>
-            <span className="pl-what"><b>{i.item_name}</b>{i.description && <small>{i.description}</small>}</span>
-            <span>{money(i.cost)}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="pl-items">
+        {d.items.length === 0 && <p className="pl-muted">Nothing planned. Rest day.</p>}
+        {d.items.map((i, k) => <ItemCard key={i.item_id || k} item={i} />)}
+      </div>
       <form className="pl-replan" onSubmit={(e) => { e.preventDefault(); onReplan(d.day_number, req); setReq('') }}>
         <input value={req} onChange={(e) => setReq(e.target.value)} placeholder="Make this day chill…" />
         <button disabled={disabled}>{busy ? '…' : 'Re-plan'}</button>

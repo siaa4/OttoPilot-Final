@@ -96,7 +96,8 @@ def select_flight(trip_id, option_id):
     return {"item_id": item_id, "flight": opt, **_money(trip_id)}
 
 
-def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_day, cost, address="", link=""):
+def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_day, cost, address="", link="",
+                price_options=None):
     t = q.get_trip(trip_id)
     if not 1 <= day_number <= (t["num_days"] or 1):
         return {"error": f"day must be 1..{t['num_days']}"}
@@ -109,7 +110,28 @@ def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_
     item_id = q.add_item(trip_id, day_number, item_type, item_name, description, time_of_day, float(cost), address, link)
     if item_id == -1:
         return {"error": "over_budget", **_money(trip_id)}
+    if price_options:
+        st = state.load(trip_id)
+        st.setdefault("price_options", {})[str(item_id)] = [
+            {"label": str(o.get("label", ""))[:40], "price": float(o.get("price", 0))} for o in price_options][:4]
+        state.save(trip_id, st)
     return {"item_id": item_id, **_money(trip_id), "day": _day_view(trip_id, day_number)}
+
+
+def _update_trip(trip_id, budget=None, vibe=None, travelers=None, notes=None):
+    """Save what the traveler told Otto. Budget lives in the DB; the rest is agent state."""
+    t = q.get_trip(trip_id)
+    q.save_trip_details(trip_id, t["departing_from"], t["city"], t["start_date"], t["end_date"],
+                        float(budget) if budget is not None else float(t["budget"] or 0),
+                        vibe if vibe is not None else (t.get("vibe") or ""))
+    st = state.load(trip_id)
+    prefs = st.setdefault("prefs", {})
+    if travelers is not None:
+        prefs["travelers"] = travelers
+    if notes:
+        prefs["notes"] = notes
+    state.save(trip_id, st)
+    return {"saved": True, **_money(trip_id), "prefs": prefs}
 
 
 def _remove_item(trip_id, item_id):
@@ -156,8 +178,19 @@ register_tool("add_to_day", "Add a hotel, restaurant or activity to a day. The D
                "item_name": {"type": "string"}, "description": {"type": "string"},
                "time_of_day": {"type": "string", "enum": ["morning", "afternoon", "evening", "night"]},
                "cost": {"type": "number", "description": "USD for the whole party"},
-               "address": {"type": "string", "optional": True}, "link": {"type": "string", "optional": True}},
+               "address": {"type": "string", "optional": True}, "link": {"type": "string", "optional": True},
+               "price_options": {"type": "array", "optional": True,
+                                 "description": "2-3 real price tiers for this kind of thing, cheapest first, e.g. "
+                                                "[{label:'Street food',price:12},{label:'Sit-down',price:35},{label:'Tasting menu',price:120}]. "
+                                                "`cost` must equal the tier you picked.",
+                                 "items": {"type": "object", "properties": {"label": {"type": "string"},
+                                                                            "price": {"type": "number"}}}}},
               _add_to_day)
+register_tool("update_trip", "Save the traveler's answers: total budget in USD, vibe/interests, who's going, and any "
+              "other notes (diet, mobility, must-sees). Call this as soon as they tell you, before planning.",
+              {"budget": {"type": "number", "optional": True}, "vibe": {"type": "string", "optional": True},
+               "travelers": {"type": "string", "optional": True}, "notes": {"type": "string", "optional": True}},
+              _update_trip)
 register_tool("remove_item", "Remove one item by item_id.", {"item_id": {"type": "integer"}}, _remove_item)
 register_tool("get_remaining_budget", "Money from the database: budget, spent, remaining, spent per type.",
               {}, _get_remaining_budget)

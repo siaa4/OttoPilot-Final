@@ -8,6 +8,7 @@ OTTO_CLOUD_MODEL overrides the model name; OTTO_REASONING (low|medium|high) sets
 """
 import json
 import os
+import time
 import uuid
 from types import SimpleNamespace as NS
 
@@ -17,6 +18,9 @@ PROVIDERS = {
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", "gemini-flash-lite-latest"),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "llama-3.3-70b-versatile"),
 }
+
+# Tried in order when the main model is overloaded.
+FALLBACKS = {"gemini-flash-lite-latest": ["gemini-flash-latest"], "gemini-flash-latest": ["gemini-flash-lite-latest"]}
 
 
 def _to_openai(system, messages):
@@ -70,10 +74,25 @@ class _Messages:
         if tools:
             body["tools"] = [{"type": "function", "function": {
                 "name": t["name"], "description": t["description"], "parameters": t["input_schema"]}} for t in tools]
-        r = requests.post(self.url, json=body, timeout=120,
-                          headers={"Authorization": f"Bearer {self.key}"})
-        if not r.ok:
-            raise RuntimeError(f"{self.model} error {r.status_code}: {r.text[:300]}")
+        # Free tiers get busy (429/503). Retry with backoff, then try the backup model once.
+        models = [self.model] + [m for m in FALLBACKS.get(self.model, []) if m != self.model]
+        r = None
+        for model in models:
+            body["model"] = model
+            for wait in (0, 1, 3, 6):
+                time.sleep(wait)
+                try:
+                    r = requests.post(self.url, json=body, timeout=120,
+                                      headers={"Authorization": f"Bearer {self.key}"})
+                except requests.RequestException:
+                    continue
+                if r.status_code not in (429, 500, 502, 503, 504):
+                    break
+            if r is not None and r.ok:
+                break
+        if r is None or not r.ok:
+            code = r.status_code if r is not None else "no response"
+            raise RuntimeError(f"{body['model']} error {code}: {(r.text if r is not None else '')[:300]}")
         msg = r.json()["choices"][0]["message"]
         blocks = []
         if (msg.get("content") or "").strip():

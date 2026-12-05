@@ -23,12 +23,21 @@ export function TripProvider({ children }) {
   const [trip, setTrip] = useState(null) // { trip_id, user_id, city, ... }
   const [itin, setItin] = useState(null)
   const [chat, setChat] = useState([]) // { role: 'user' | 'otto', text }
+  const [thinking, setThinking] = useState(false) // Otto is writing a reply
 
-  async function createTrip(details) {
+  async function createTrip(details, { kickoff = false } = {}) {
     const t = await api('/agent/trips', details)
     setTrip({ ...t, ...details })
     setItin(null)
     setChat([])
+    if (kickoff) {
+      // Otto speaks first and asks what it needs (budget, who's going, interests…).
+      setThinking(true)
+      api(`/agent/trips/${t.trip_id}/kickoff`, { user_id: t.user_id })
+        .then((r) => { setChat([{ role: 'otto', text: r.reply }]); if (r.itinerary) setItin(r.itinerary) })
+        .catch((e) => setChat([{ role: 'otto', text: `Otto couldn't start: ${e.message}` }]))
+        .finally(() => setThinking(false))
+    }
     return t
   }
 
@@ -36,6 +45,7 @@ export function TripProvider({ children }) {
   async function ask(text) {
     if (!trip) throw new Error('Start a trip in Plan first so Otto knows where you are going.')
     setChat((c) => [...c, { role: 'user', text }])
+    setThinking(true)
     try {
       const r = await api(`/agent/trips/${trip.trip_id}/chat`, { user_id: trip.user_id, message: text })
       setChat((c) => [...c, { role: 'otto', text: r.reply }])
@@ -43,10 +53,11 @@ export function TripProvider({ children }) {
     } catch (e) {
       setChat((c) => [...c, { role: 'otto', text: `Otto couldn't answer: ${e.message}` }])
     }
+    setThinking(false)
   }
 
   return (
-    <TripCtx.Provider value={{ trip, itin, setItin, chat, setChat, createTrip, ask }}>
+    <TripCtx.Provider value={{ trip, itin, setItin, chat, setChat, createTrip, ask, thinking }}>
       {children}
     </TripCtx.Provider>
   )

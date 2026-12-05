@@ -8,7 +8,7 @@ Run standalone for testing:  uvicorn agent.api:app --reload
 from fastapi import APIRouter, FastAPI, HTTPException
 from pydantic import BaseModel
 
-from agent import itinerary, loop, state, tools
+from agent import images, itinerary, loop, places, state, tools
 from agent.db import q
 
 router = APIRouter(prefix="/agent", tags=["agent"])
@@ -41,11 +41,17 @@ class NewTrip(BaseModel):
     password: str = "guest"
     origin: str
     city: str
-    country: str
+    country: str = ""
     start: str  # YYYY-MM-DD
     end: str
-    budget: float
+    budget: float = 0  # 0 = not set yet; Otto asks for it
     vibe: str = ""
+
+
+@router.get("/places")
+def place_suggestions(q: str = ""):
+    """Typo-tolerant suggestions for the From / To boxes: GET /agent/places?q=lisbn"""
+    return places.suggest(q)
 
 
 @router.post("/trips")
@@ -56,7 +62,7 @@ def create_trip(body: NewTrip):
         uid = q.login(body.email, body.password)
     if uid in (-1, None):
         raise HTTPException(401, "could not sign in")
-    tid = q.create_trip(uid, body.country)
+    tid = q.create_trip(uid, body.country or body.city)
     q.save_trip_details(tid, body.origin, body.city, body.start, body.end, body.budget, body.vibe)
     return {"user_id": uid, "trip_id": tid}
 
@@ -112,6 +118,18 @@ def chat(trip_id: int, body: ChatReq):
     return {**out, "itinerary": itinerary_view(trip_id)}
 
 
+class Kickoff(BaseModel):
+    user_id: int
+
+
+@router.post("/trips/{trip_id}/kickoff")
+def kickoff(trip_id: int, body: Kickoff):
+    """Otto speaks first: greets the traveler and asks what it needs before planning."""
+    _trip(trip_id)
+    out = loop.kickoff(body.user_id, trip_id)
+    return {**out, "itinerary": itinerary_view(trip_id)}
+
+
 @router.get("/trips/{trip_id}/itinerary")
 def itinerary_view(trip_id: int):
     st = state.load(trip_id)
@@ -119,7 +137,11 @@ def itinerary_view(trip_id: int):
     if not it:
         raise HTTPException(404, "trip not found")
     it["booking_url"] = st.get("booking_url")
-    return it
+    opts = st.get("price_options", {})
+    for d in it["days"]:
+        for i in d["items"]:
+            i["price_options"] = opts.get(str(i.get("item_id")), [])
+    return images.attach(it)
 
 
 @router.get("/trips/{trip_id}/steps")

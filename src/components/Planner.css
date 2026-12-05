@@ -3,7 +3,7 @@
 
 .pl-brief h1 { font-size: clamp(36px, 5vw, 60px); line-height: 1.02; letter-spacing: -.04em; margin: 18px 0 28px; font-weight: 800; max-width: 820px; }
 .pl-brief h1 em { font-style: normal; color: var(--accent); }
-.pl-form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; background: var(--card);
+.pl-form { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr 1fr 1fr auto; gap: 10px; background: var(--card);
   border: 1px solid var(--line); border-radius: 24px; padding: 14px; box-shadow: 0 20px 50px -30px rgba(15,20,25,.25); }
 .pl-field { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-radius: 14px;
   background: var(--bg); border: 1.5px solid transparent; transition: border-color .2s; }
@@ -48,7 +48,8 @@
 .pl-bar { height: 10px; background: #2a323b; border-radius: 99px; overflow: hidden; }
 .pl-bar i { display: block; height: 100%; background: var(--accent); transition: width .8s cubic-bezier(.2,.7,.2,1); }
 
-.pl-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.pl-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.pl-items { display: flex; flex-direction: column; gap: 10px; }
 .pl-day { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 18px; animation: pl-rise .4s both; }
 .pl-day.overloaded { border-color: #f3b3a5; }
 .pl-day header { display: flex; align-items: center; gap: 10px; }

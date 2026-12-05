@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTrip } from '../trip'
+import ItemCard from './ItemCard'
+import PlaceInput from './PlaceInput'
 import './Chat.css'
 
 const starters = [
@@ -12,47 +14,62 @@ const starters = [
 function TripStart({ place }) {
   const { createTrip } = useTrip()
   const [f, setF] = useState({
-    origin: 'JFK', city: place?.city || '', country: place?.country || '',
-    start: '2027-03-12', end: '2027-03-15', budget: 1500, vibe: '',
+    origin: '', city: place?.city || '', country: place?.country || '',
+    start: '2027-03-12', end: '2027-03-15',
   })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [from, setFrom] = useState(null)
+  const [to, setTo] = useState(place ? { city: place.city, country: place.country, label: `${place.city}, ${place.country}` } : null)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function go(e) {
-    e.preventDefault(); setBusy(true); setErr('')
-    try { await createTrip({ ...f, budget: Number(f.budget) }) } catch (x) { setErr(x.message) }
+    e.preventDefault()
+    if (!from || !to) { setErr(`Pick ${!from ? 'where you\'re leaving from' : 'where you\'re going'} from the list.`); return }
+    setBusy(true); setErr('')
+    try { await createTrip({ ...f, origin: from.city, city: to.city, country: to.country }, { kickoff: true }) } catch (x) { setErr(x.message) }
     setBusy(false)
   }
   return (
     <form className="trip-start" onSubmit={go}>
-      <input placeholder="City" value={f.city} onChange={set('city')} required />
-      <input placeholder="Country" value={f.country} onChange={set('country')} required />
-      <input placeholder="From (airport)" value={f.origin} onChange={set('origin')} required />
-      <input type="number" min="1" placeholder="Budget $" value={f.budget} onChange={set('budget')} required />
+      <PlaceInput placeholder="From" value={f.origin} onChange={(v) => setF((x) => ({ ...x, origin: v }))} picked={from} onPick={setFrom} />
+      <PlaceInput placeholder="To" value={f.city} onChange={(v) => setF((x) => ({ ...x, city: v }))} picked={to} onPick={setTo} />
       <input type="date" value={f.start} onChange={set('start')} required />
       <input type="date" min={f.start} value={f.end} onChange={set('end')} required />
-      <input className="wide" placeholder="Vibe (foodie, chill, outdoors…)" value={f.vibe} onChange={set('vibe')} />
       <button className="btn btn-accent wide" disabled={busy}>{busy ? 'Starting…' : 'Start talking to Otto →'}</button>
       {err && <p className="wide err">{err}</p>}
     </form>
   )
 }
 
+function TripCards({ itin }) {
+  const days = (itin?.days || []).filter((d) => d.items.some((i) => i.item_type !== 'flight'))
+  if (!days.length) return null
+  return (
+    <div className="chat-trip">
+      {days.map((d) => (
+        <div key={d.day_number}>
+          <h4>Day {d.day_number} · ${Number(d.spent).toFixed(0)}</h4>
+          <div className="chat-trip-row">
+            {d.items.filter((i) => i.item_type !== 'flight').map((i) => <ItemCard key={i.item_id} item={i} />)}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Chat({ goPlan, place, onClose }) {
-  const { trip, chat: msgs, ask } = useTrip()
+  const { trip, itin, chat: msgs, ask, thinking: busy } = useTrip()
   const [input, setInput] = useState('')
-  const [busy, setBusy] = useState(false)
   const endRef = useRef(null)
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs.length, busy])
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs.length, busy, itin])
 
   async function send(text) {
     const t = text.trim()
     if (!t || busy || !trip) return
     setInput('')
-    setBusy(true)
     await ask(t)
-    setBusy(false)
   }
 
   return (
@@ -69,7 +86,7 @@ function Chat({ goPlan, place, onClose }) {
       <section className="convo">
         {onClose && <button className="close" onClick={onClose} aria-label="Close">✕</button>}
         <div className="stream">
-          {msgs.length === 0 ? (
+          {msgs.length === 0 && !(trip && busy) ? (
             <div className="empty">
               <div className="otto-badge">✈</div>
               <h2>{trip ? `Ask anything about ${trip.city}` : place ? `${place.city}. Nice pick.` : 'Where are we going?'}</h2>
@@ -86,6 +103,7 @@ function Chat({ goPlan, place, onClose }) {
               </div>
             ))
           )}
+          <TripCards itin={itin} />
           {busy && <div className="msg otto"><div className="avatar">✈</div><div className="bubble typing"><i /><i /><i /></div></div>}
           <div ref={endRef} />
         </div>

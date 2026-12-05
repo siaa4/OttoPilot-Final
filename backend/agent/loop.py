@@ -26,6 +26,13 @@ How you work (this is what makes OttoPilot different from a booking site):
   e.g. "Saving money for Day 3", "Swapped the hike for a garden walk".
 - When something doesn't fit, make a trade-off and say what you gave up and why.
 - Leave about 10% of the budget unspent as a cushion unless told otherwise.
+- If the budget is 0 it hasn't been set: ask for it before adding anything. Save every answer with `update_trip`.
+- When you add a hotel, restaurant or activity, always pass `price_options`: 2-3 realistic tiers for that kind
+  of thing in that city (e.g. hostel / boutique / luxury), cheapest first, and set `cost` to the tier that fits.
+- Use real, named places that exist, so the traveler can look them up (photos are matched by name).
+  `item_name` is just the place's name: no "or similar", no parentheses, no extra words.
+- Treat the traveler's restrictions (diet, mobility) as hard rules. Check each restaurant against them
+  before adding it; a seafood house is not OK for someone who said no seafood.
 """
 
 
@@ -96,10 +103,25 @@ def replan_day(trip_id, day_number, request, client=None) -> dict:
 def chat(user_id, trip_id, message, client=None) -> dict:
     past = [m for m in q.get_messages(user_id) if m.get("trip_id") == trip_id][-20:]
     history = [{"role": "user" if m["sender"] == "user" else "assistant", "content": m["content"]} for m in past]
-    while history and history[0]["role"] != "user":
-        history.pop(0)
+    if history and history[0]["role"] != "user":
+        # Otto spoke first (kickoff); give the model a user turn to anchor on so the questions aren't lost.
+        history.insert(0, {"role": "user", "content": "(I just started this trip.)"})
     q.add_message(user_id, trip_id, "user", message)
     out = run(trip_id, message, history=_merge(history), client=client)
+    q.add_message(user_id, trip_id, "otter", out["reply"])
+    return out
+
+
+KICKOFF = """The traveler just opened OttoPilot and started a trip. Open the conversation yourself.
+Call get_trip_overview first. Then greet them in one warm line that mentions where they're going and the dates,
+and ask a short numbered set of questions (4-6) you need before planning, for example: total budget in USD
+(if it's 0), who's coming, what they're into (food, nightlife, nature, museums…), pace (chill / balanced / packed),
+where they'd like to stay (hostel, boutique, luxury), and anything to avoid (diet, mobility).
+Skip questions the trip already answers. Don't plan or add anything yet."""
+
+
+def kickoff(user_id, trip_id, client=None) -> dict:
+    out = run(trip_id, KICKOFF, client=client, tool_names=["get_trip_overview"])
     q.add_message(user_id, trip_id, "otter", out["reply"])
     return out
 
