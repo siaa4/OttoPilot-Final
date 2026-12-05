@@ -4,7 +4,7 @@ so loop.py doesn't change. Tool calling works, so Otto still pulls flights, plac
     OTTO_LLM=gemini   GEMINI_API_KEY=...   free key: https://aistudio.google.com/apikey
     OTTO_LLM=groq     GROQ_API_KEY=...     free key: https://console.groq.com/keys
 
-OTTO_CLOUD_MODEL overrides the model name.
+OTTO_CLOUD_MODEL overrides the model name; OTTO_REASONING (low|medium|high) sets Gemini's thinking.
 """
 import json
 import os
@@ -14,7 +14,7 @@ from types import SimpleNamespace as NS
 import requests
 
 PROVIDERS = {
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", "gemini-flash-latest"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", "gemini-flash-lite-latest"),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "llama-3.3-70b-versatile"),
 }
 
@@ -32,8 +32,12 @@ def _to_openai(system, messages):
                 if b.type == "text":
                     text += b.text
                 elif b.type == "tool_use":
-                    calls.append({"id": b.id, "type": "function",
-                                  "function": {"name": b.name, "arguments": json.dumps(dict(b.input))}})
+                    call = {"id": b.id, "type": "function",
+                            "function": {"name": b.name, "arguments": json.dumps(dict(b.input))}}
+                    # Gemini thinking models need their thought_signature echoed back.
+                    if getattr(b, "extra_content", None):
+                        call["extra_content"] = b.extra_content
+                    calls.append(call)
             msg = {"role": "assistant", "content": text or None}
             if calls:
                 msg["tool_calls"] = calls
@@ -60,6 +64,9 @@ class _Messages:
             "max_tokens": max_tokens,
             "temperature": 0.4,
         }
+        # Gemini "thinks" before every reply; low keeps each step under a second.
+        if "googleapis" in self.url:
+            body["reasoning_effort"] = os.environ.get("OTTO_REASONING", "low")
         if tools:
             body["tools"] = [{"type": "function", "function": {
                 "name": t["name"], "description": t["description"], "parameters": t["input_schema"]}} for t in tools]
@@ -75,7 +82,8 @@ class _Messages:
             args = call["function"].get("arguments") or "{}"
             args = json.loads(args) if isinstance(args, str) else args
             blocks.append(NS(type="tool_use", id=call.get("id") or "t_" + uuid.uuid4().hex[:8],
-                             name=call["function"]["name"], input=args))
+                             name=call["function"]["name"], input=args,
+                             extra_content=call.get("extra_content")))
         stop = "tool_use" if any(b.type == "tool_use" for b in blocks) else "end_turn"
         return NS(stop_reason=stop, content=blocks or [NS(type="text", text="")])
 
