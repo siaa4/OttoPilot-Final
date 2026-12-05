@@ -137,7 +137,10 @@ def _show_options(trip_id, kind, options, day_number=None, prompt=""):
         found = [f for f in st.get("flight_options", []) if not ids or f["option_id"] in ids] or st.get("flight_options", [])
         opts = [{"id": f["option_id"], "name": f"{f['airline']} · {'direct' if not f['stops'] else str(f['stops']) + ' stop'}",
                  "price": f["price"], "description": f"Lands {str(f['arrival_time']).replace('T', ' ')} · "
-                 f"Day 1: {f['trip_shape']['first_day']}, last day: {f['trip_shape']['last_day']}"} for f in found[:4]]
+                 f"Day 1: {f['trip_shape']['first_day']}, last day: {f['trip_shape']['last_day']}",
+                 "flight": {k: f.get(k) for k in ("airline", "route", "stops", "departure_time", "arrival_time",
+                                                  "return_departure_time", "duration_hours", "booking_url",
+                                                  "trip_shape", "source")}} for f in found[:4]]
     else:
         opts = [{"id": str(n), "name": str(o.get("name", ""))[:80], "price": float(o.get("price", 0)),
                  "description": str(o.get("description", ""))[:160], "area": str(o.get("area", ""))[:40]}

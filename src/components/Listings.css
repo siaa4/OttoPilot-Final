@@ -13,5 +13,8 @@
 .listing-body small { color: var(--muted); font-size: 12px; }
 .listing-body p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .listing-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 10px; }
-.listing-foot > span { font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+.listing-foot > span:first-child { font-weight: 800; font-size: 20px; letter-spacing: -.02em; display: flex; flex-direction: column; line-height: 1.05; }
+.listing-foot > span:first-child small { font-size: 11px; font-weight: 600; white-space: nowrap; }
 .listings-any { align-self: flex-start; border: 0; background: none; color: var(--accent); font-weight: 700; padding: 4px 0; }
+.listing.clickable { cursor: pointer; }
+.listing-more { margin-left: auto; margin-right: 10px; font-size: 12px; font-weight: 700; color: var(--muted); text-decoration: underline; }
