@@ -1,0 +1,17 @@
+.place { position: relative; }
+.place input { width: 100%; }
+.place-ok { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #1f7a3d; font-weight: 800; pointer-events: none; }
+.place-list { position: absolute; z-index: 50; left: 0; min-width: 100%; width: max-content; max-width: 380px; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none;
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px -16px rgba(15,20,25,.35);
+  max-height: 280px; overflow: auto; text-align: left; }
+.place-list li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.place-code { font-weight: 800; font-size: 13px; letter-spacing: .04em; background: var(--ink); color: #fff;
+  border-radius: 8px; padding: 5px 7px; min-width: 46px; text-align: center; }
+.place-text { display: flex; flex-direction: column; min-width: 0; }
+.place-text b { font-size: 14px; color: var(--ink); }
+.place-text small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.place-list li.on { background: var(--soft); }
+.place-guess { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: var(--soft);
+  color: var(--ink); border-radius: 8px; padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+.place-guess b { color: var(--accent); }
+.place input[aria-invalid="true"] { border-color: var(--accent) !important; }

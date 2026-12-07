@@ -1,0 +1,173 @@
+"""FastAPI routes for the agent. Enzo mounts this in the main app:
+
+    from agent.api import router as agent_router
+    app.include_router(agent_router)
+
+Run standalone for testing:  uvicorn agent.api:app --reload
+"""
+from fastapi import APIRouter, FastAPI, HTTPException
+from pydantic import BaseModel
+
+from agent import geo, images, itinerary, loop, places, state, tools, weather
+from agent.db import q
+
+router = APIRouter(prefix="/agent", tags=["agent"])
+
+
+class FlightSearch(BaseModel):
+    max_price: float | None = None
+
+
+class FlightPick(BaseModel):
+    option_id: str
+
+
+class PlanReq(BaseModel):
+    pace: str = "balanced"  # chill | balanced | packed
+
+
+class ReplanReq(BaseModel):
+    request: str
+
+
+class ChatReq(BaseModel):
+    user_id: int
+    message: str
+
+
+class NewTrip(BaseModel):
+    name: str = "Traveler"
+    email: str = "guest@ottopilot.dev"
+    password: str = "guest"
+    origin: str
+    city: str
+    country: str = ""
+    start: str  # YYYY-MM-DD
+    end: str
+    budget: float = 0  # 0 = not set yet; Otto asks for it
+    vibe: str = ""
+
+
+@router.get("/places")
+def place_suggestions(q: str = ""):
+    """Typo-tolerant suggestions for the From / To boxes: GET /agent/places?q=lisbn"""
+    return places.suggest(q)
+
+
+@router.post("/trips")
+def create_trip(body: NewTrip):
+    """Sign up (or log in) the user, then create a trip with its details."""
+    uid = q.sign_up(body.name, body.email, body.password)
+    if uid == -1:
+        uid = q.login(body.email, body.password)
+    if uid in (-1, None):
+        raise HTTPException(401, "could not sign in")
+    tid = q.create_trip(uid, body.country or body.city)
+    q.save_trip_details(tid, body.origin, body.city, body.start, body.end, body.budget, body.vibe)
+    return {"user_id": uid, "trip_id": tid}
+
+
+def _trip(trip_id):
+    t = q.get_trip(trip_id)
+    if not t:
+        raise HTTPException(404, "trip not found")
+    if not t.get("start_date"):
+        raise HTTPException(400, "save_trip_details first (dates, city, budget)")
+    return t
+
+
+@router.post("/trips/{trip_id}/flights/search")
+def search_flights(trip_id: int, body: FlightSearch = FlightSearch()):
+    _trip(trip_id)
+    q.add_step(trip_id, "Looking for flights", "Comparing round trips for your dates.")
+    return tools._search_flights(trip_id, body.max_price)
+
+
+@router.post("/trips/{trip_id}/flights/select")
+def select_flight(trip_id: int, body: FlightPick):
+    _trip(trip_id)
+    out = tools.select_flight(trip_id, body.option_id)
+    if "error" in out:
+        raise HTTPException(400, out["error"])
+    shape = out["flight"]["trip_shape"]
+    q.add_step(trip_id, "Flight locked in",
+               f"Day 1 is {shape['first_day'].replace('-', ' ')}, last day is {shape['last_day'].replace('-', ' ')}.")
+    return out
+
+
+@router.post("/trips/{trip_id}/plan")
+def plan(trip_id: int, body: PlanReq = PlanReq()):
+    _trip(trip_id)
+    if not any(i["item_type"] == "flight" for i in q.get_trip_items(trip_id)):
+        raise HTTPException(400, "pick a flight first")
+    out = loop.plan_trip(trip_id, body.pace)
+    return {**out, "itinerary": itinerary_view(trip_id)}
+
+
+@router.post("/trips/{trip_id}/days/{day}/replan")
+def replan(trip_id: int, day: int, body: ReplanReq):
+    _trip(trip_id)
+    out = loop.replan_day(trip_id, day, body.request)
+    return {**out, "itinerary": itinerary_view(trip_id)}
+
+
+@router.post("/trips/{trip_id}/chat")
+def chat(trip_id: int, body: ChatReq):
+    _trip(trip_id)
+    out = loop.chat(body.user_id, trip_id, body.message)
+    return {**out, "itinerary": itinerary_view(trip_id)}
+
+
+class Kickoff(BaseModel):
+    user_id: int
+
+
+@router.post("/trips/{trip_id}/kickoff")
+def kickoff(trip_id: int, body: Kickoff):
+    """Otto speaks first: greets the traveler and asks what it needs before planning."""
+    _trip(trip_id)
+    out = loop.kickoff(body.user_id, trip_id)
+    return {**out, "itinerary": itinerary_view(trip_id)}
+
+
+@router.get("/trips/{trip_id}/itinerary")
+def itinerary_view(trip_id: int):
+    st = state.load(trip_id)
+    it = itinerary.build(trip_id, pace=st["pace"], shape=st["shape"], day_overrides=state.overrides(st))
+    if not it:
+        raise HTTPException(404, "trip not found")
+    it["booking_url"] = st.get("booking_url")
+    pending = st.get("pending")
+    if pending and pending["kind"] != "flight":
+        city = (it.get("trip") or {}).get("city") or ""
+        for o in pending["options"]:
+            o["image"] = images.photo(o["name"], city)
+    it["pending"] = pending
+    opts = st.get("price_options", {})
+    for d in it["days"]:
+        for i in d["items"]:
+            i["price_options"] = opts.get(str(i.get("item_id")), [])
+    images.attach(it)
+    geo.attach(it)
+    t = it["trip"]
+    wx = weather.daily(*it["center"], t["start_date"], t["end_date"]) if it.get("center") and t.get("start_date") else []
+    for d, w in zip(it["days"], wx):
+        d["weather"] = w
+    return it
+
+
+@router.get("/trips/{trip_id}/steps")
+def steps(trip_id: int, after: int = 0):
+    """t.o's reasoning panel polls this: GET /agent/trips/5/steps?after=12"""
+    return q.get_steps(trip_id, after)
+
+
+@router.post("/trips/{trip_id}/finalize")
+def finalize(trip_id: int):
+    st = state.load(trip_id)
+    q.finalize_trip(trip_id, st.get("booking_url") or "")
+    return {"status": "planned"}
+
+
+app = FastAPI(title="OttoPilot agent")
+app.include_router(router)
