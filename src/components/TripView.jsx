@@ -107,7 +107,7 @@ function TripView({ goChat, goPlan }) {
       ) : (
         <>
           <section className={'tv-panel print-show' + (tab === 'itinerary' ? '' : ' hide')}>
-            {visibleDays(days).map((d) => <DayBlock key={d.day_number} d={d} itin={itin} busy={busy === d.day_number} disabled={!!busy} onReplan={replan} decider={decider} />)}
+            {visibleDays(days, itin?.shown_through).map((d) => <DayBlock key={d.day_number} d={d} itin={itin} busy={busy === d.day_number} disabled={!!busy} onReplan={replan} decider={decider} />)}
           </section>
           {tab === 'map' && <section className="tv-panel"><TripMap itin={itin} /></section>}
           {tab === 'budget' && <section className="tv-panel"><BudgetView itin={itin} /></section>}

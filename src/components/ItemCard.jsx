@@ -98,14 +98,9 @@ export function useDecide(onReply) {
   return { decide, confirm, confirmDay, deciding, err }
 }
 
-// Days unlock one at a time: a day shows once every day before it is confirmed.
-export function visibleDays(days) {
-  const out = []
-  for (const day of days) {
-    out.push(day)
-    if (!day.confirmed) break
-  }
-  return out
+// Days unlock one at a time: Day N+1 shows once Day N is confirmed (the server tracks how far they've got).
+export function visibleDays(days, shownThrough) {
+  return days.filter((day) => day.day_number <= (shownThrough || 1))
 }
 
 // End of each day: "I'm good with Day N". The last day's button finishes the trip.

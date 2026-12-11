@@ -304,6 +304,10 @@ def decide(trip_id: int, item_id: int, body: Decision):
     st = state.load(trip_id)
     decisions = st.setdefault("decisions", {})
     st["confirmed"] = False
+    if body.decision == "decline":
+        # Swapping a stop on a day they already confirmed reopens that day, so its "I'm good" button comes back
+        # and a swap they don't accept gets dropped instead of sneaking in.
+        st["days_done"] = [x for x in st.get("days_done", []) if x != (item["day_number"] or 1)]
     if body.decision == "accept":
         decisions[str(item_id)] = "accepted"
         state.save(trip_id, st)
@@ -443,6 +447,10 @@ def itinerary_view(trip_id: int):
     opts = st.get("price_options", {})
     decisions = st.get("decisions", {})
     days_done = set(st.get("days_done", []))
+    # Days show one at a time; a day stays shown once reached, even if an earlier day is reopened by a swap.
+    st["reached"] = max([st.get("reached", 1), *[x + 1 for x in days_done]])
+    state.save(trip_id, st)
+    it["shown_through"] = st["reached"]
     for d in it["days"]:
         d["confirmed"] = d["day_number"] in days_done
         for i in d["items"]:

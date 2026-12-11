@@ -59,7 +59,7 @@ function TripCards({ itin, goTrip }) {
   const { setChat } = useTrip()
   const d = useDecide((text) => setChat((c) => [...c, { role: 'otto', text }]))
   const plan = (i) => i.item_type !== 'flight' && i.item_type !== 'hotel' // the stay lives in 'Your trip so far'
-  const days = visibleDays((itin?.days || []).filter((d) => d.items.some(plan)))
+  const days = visibleDays((itin?.days || []).filter((d) => d.items.some(plan)), itin?.shown_through)
   if (!days.length) return null
   return (
     <div className="chat-trip">
