@@ -5,6 +5,7 @@
 
 Run standalone for testing:  uvicorn agent.api:app --reload
 """
+import os
 from fastapi import APIRouter, FastAPI, HTTPException
 from pydantic import BaseModel
 
@@ -513,3 +514,23 @@ def finalize(trip_id: int):
 
 app = FastAPI(title="OttoPilot agent")
 app.include_router(router)
+
+
+# Production (Render): one server runs the API and serves the built website from ../dist.
+_DIST = os.path.join(os.path.dirname(__file__), "..", "..", "dist")
+if os.path.isdir(_DIST):
+    from fastapi.responses import FileResponse
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/assets", StaticFiles(directory=os.path.join(_DIST, "assets")), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def _site(path: str):
+        f = os.path.join(_DIST, path)
+        return FileResponse(f if path and os.path.isfile(f) else os.path.join(_DIST, "index.html"))
+
+
+if os.environ.get("OTTO_SEED_DEMO") == "1":
+    # The server's disk resets on each deploy, so rebuild the demo account on startup.
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(__file__), "..", "seed_demo.py"))

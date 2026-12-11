@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: ottopilot
+    runtime: python
+    plan: free
+    buildCommand: npm ci && npm run build && pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn agent.api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: OTTO_DB
+        value: dev
+      - key: OTTO_SEED_DEMO
+        value: "1"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: SERPAPI_KEY
+        sync: false
