@@ -89,3 +89,5 @@
 .sofar-line { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sofar-toggle { font: inherit; font-size: 12px; font-weight: 800; color: var(--accent); background: none; border: 0; cursor: pointer;
   text-transform: none; letter-spacing: 0; margin-left: 8px; }
+.sofar-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.sofar-head .sofar-label { margin: 0; flex: 1; }

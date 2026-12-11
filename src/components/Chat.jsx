@@ -102,7 +102,10 @@ function TripSoFar({ itin }) {
   }
   return (
     <div className="sofar">
-      <span className="sofar-label">Your trip so far <button className="sofar-toggle" onClick={toggle}>Hide ▴</button></span>
+      <div className="sofar-head">
+        <span className="sofar-label">Your trip so far</span>
+        <button className="sofar-toggle" onClick={toggle}>Hide ▴</button>
+      </div>
       <div className="sofar-row">
         <article className="pick">
           <span className="pick-tag">✈ There · {picks.there.airline}</span>
