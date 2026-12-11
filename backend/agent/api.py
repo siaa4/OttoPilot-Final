@@ -280,6 +280,7 @@ def trip_calendar(trip_id: int):
     it = itinerary.build(trip_id, pace=st["pace"], shape=st["shape"], day_overrides=state.overrides(st))
     if not it:
         raise HTTPException(404, "trip not found")
+    it["booking_url"] = st.get("booking_url") or it["trip"].get("booking_url")
     name = f"OttoPilot-{it['trip']['city']}.ics".replace(" ", "-")
     return Response(pdf.ics(it), media_type="text/calendar",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})

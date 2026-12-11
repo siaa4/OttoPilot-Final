@@ -142,14 +142,52 @@ def build(it):
             pdf.set_x(18 + 26)
             pdf.set_font("Helvetica", "", 9)
             pdf.set_text_color(*MUTED)
-            bits = [i.get("description"), i.get("address")]
+            info = _place(i["item_name"], t.get("city") or "")
+            level = "$" * (i.get("price_level") or 0)
+            addr = info.get("address") if any(ch.isdigit() for ch in str(info.get("address") or "")) else None
+            bits = [level, i.get("description"), addr or i.get("address")]
             pdf.multi_cell(W - 26, 4.4, _t("  |  ".join(b for b in bits if b)), new_x="LMARGIN", new_y="NEXT")
-            if i.get("link"):
+            # Real links only (same rule as the app): booking, official site / menu, Wikipedia, the map.
+            food = i["item_type"] == "restaurant"
+            links = [(("Reserve" if food else "Tickets / book"), info.get("book")),
+                     (("Menu / website" if food else "Official site"), info.get("website")),
+                     ("About it", info.get("wiki")), ("Map", info.get("maps"))]
+            links = [(label, url) for label, url in links if url]
+            if links:
                 pdf.set_x(18 + 26)
+                pdf.set_font("Helvetica", "U", 9)
                 pdf.set_text_color(*ACCENT)
-                pdf.cell(0, 4.4, "Book / more info", link=i["link"], new_x="LMARGIN", new_y="NEXT")
+                for label, url in links:
+                    pdf.cell(pdf.get_string_width(label) + 6, 4.4, label, link=url)
+                pdf.ln(4.4)
             pdf.ln(1.5)
+
+    # ---- ready to book ----
+    if it.get("booking_url"):
+        _heading(pdf, "Ready to book?")
+        pdf.set_font("Helvetica", "", 10)
+        pdf.set_text_color(*INK)
+        pdf.cell(28, 6, "Flight tickets:")
+        pdf.set_font("Helvetica", "U", 10)
+        pdf.set_text_color(*ACCENT)
+        pdf.cell(0, 6, "Open the booking page", link=it["booking_url"], new_x="LMARGIN", new_y="NEXT")
+        if stay and stay.get("link"):
+            pdf.set_font("Helvetica", "", 10)
+            pdf.set_text_color(*INK)
+            pdf.cell(28, 6, "Your stay:")
+            pdf.set_font("Helvetica", "U", 10)
+            pdf.set_text_color(*ACCENT)
+            pdf.cell(0, 6, "Open the listing", link=stay["link"], new_x="LMARGIN", new_y="NEXT")
     return bytes(pdf.output())
+
+
+def _place(name, city):
+    """The stop's real record (address + links), from the cache the app already filled; never fails the PDF."""
+    try:
+        from agent import placeinfo
+        return placeinfo.links(name, city) or {}
+    except Exception:
+        return {}
 
 
 def _heading(pdf, text, right=""):
