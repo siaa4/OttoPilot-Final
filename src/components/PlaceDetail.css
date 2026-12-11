@@ -9,3 +9,5 @@
 .pd-desc { margin: 0; font-size: 16px; line-height: 1.5; }
 .pd-why { margin: 0; font-size: 15px; line-height: 1.5; background: #fff4ef; border-radius: 14px; padding: 12px 14px; }
 .pd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.pd-rating { margin: -4px 0 0; font-weight: 700; font-size: 15px; }
+.pd-loading { align-self: center; font-size: 13px; color: var(--muted); }

@@ -62,6 +62,13 @@ class LogIn(BaseModel):
     password: str
 
 
+@router.get("/place")
+def place_info(name: str, city: str):
+    """Exact details for one place (official site, its Google Maps page, address, rating, hours)."""
+    from agent import placeinfo
+    return placeinfo.lookup(name, city) or {}
+
+
 @router.get("/places")
 def place_suggestions(q: str = ""):
     """Typo-tolerant suggestions for the From / To boxes: GET /agent/places?q=lisbn"""
