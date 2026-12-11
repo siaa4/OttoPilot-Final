@@ -101,7 +101,9 @@ def photo(name: str, city: str) -> str | None:
         # from its Google Maps listing, if Maps found this exact place.
         from agent import placeinfo
         info = placeinfo.lookup(name, city)
-        if info and info.get("photo") and _matches(name, info.get("title", "")):
+        if info is None:
+            return None  # Maps didn't answer (slow / no key): don't save "no photo", try again next time
+        if info.get("photo") and _matches(name, info.get("title", "")):
             url = info["photo"]
     with _lock:
         _cache[key] = url
