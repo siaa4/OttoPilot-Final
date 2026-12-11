@@ -9,6 +9,30 @@ import './Planner.css'
 
 const money = (n) => `$${Number(n || 0).toFixed(0)}`
 const INTERESTS = ['Food & drink', 'History', 'Art & museums', 'Nature', 'Beaches', 'Nightlife', 'Shopping', 'Hidden gems']
+const ACTIVITIES = ['Walking tours', 'Museums', 'Hikes & outdoors', 'Live music', 'Water & boats', 'Shows & theater', 'Day trips', 'Spa & slow days']
+const FOODS = ['Local classics', 'Street food', 'Seafood', 'Cafés & brunch', 'Fine dining', 'Desserts', 'Vegetarian', 'Vegan', 'Halal', 'Gluten-free']
+
+// Everything the traveler told us, in one labeled line Otto reads as the trip's vibe.
+function prefsText({ likes, acts, foods, notes }) {
+  return [
+    likes.length && `Into: ${likes.join(', ')}`,
+    acts.length && `Activities they like: ${acts.join(', ')}`,
+    foods.length && `Food they like: ${foods.join(', ')}`,
+    notes.trim() && `Notes: ${notes.trim()}`,
+  ].filter(Boolean).join(' | ')
+}
+
+function Chips({ label, options, value, onChange }) {
+  return (
+    <div className="pl-likes" role="group" aria-label={label}>
+      <span>{label}</span>
+      {options.map((x) => (
+        <button key={x} type="button" className={value.includes(x) ? 'on' : ''} aria-pressed={value.includes(x)}
+          onClick={() => onChange(value.includes(x) ? value.filter((y) => y !== x) : [...value, x])}>{x}</button>
+      ))}
+    </div>
+  )
+}
 const PACES = [
   { id: 'chill', label: 'Chill', note: 'Slow mornings, one big thing a day' },
   { id: 'balanced', label: 'Balanced', note: 'A bit of everything' },
@@ -20,7 +44,10 @@ function Planner({ goChat, goTrip, place }) {
   const [form, setForm] = useState({
     origin: '', city: '', start: '', end: '', budget: '',
   })
-  const [likes, setLikes] = useState([]) // interests → the trip's vibe
+  const [likes, setLikes] = useState([]) // interests, activities, food and notes → the trip's vibe
+  const [acts, setActs] = useState([])
+  const [foods, setFoods] = useState([])
+  const [notes, setNotes] = useState('')
   const [flights, setFlights] = useState([])
   const [picked, setPicked] = useState(null)
   const [pace, setPace] = useState('balanced')
@@ -68,7 +95,7 @@ function Planner({ goChat, goTrip, place }) {
     if (from && to && (!form.start || !form.end)) { setErr('Add your travel dates.'); return }
     if (!from || !to) { setErr(`Pick ${!from ? 'your departure airport' : 'your destination airport'} from the list.`); return }
     run('flights', async () => {
-      const t = await createTrip({ ...form, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country, budget: Number(form.budget), vibe: likes.join(', ') })
+      const t = await createTrip({ ...form, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country, budget: Number(form.budget), vibe: prefsText({ likes, acts, foods, notes }) })
       setSteps([]); setPicked(null); lastStep.current = 0
       const f = await api(`/agent/trips/${t.trip_id}/flights/search`, {})
       setFlights(f.options || [])
@@ -121,13 +148,11 @@ function Planner({ goChat, goTrip, place }) {
             {busy === 'flights' ? 'Searching…' : trip ? 'Start over →' : 'Find flights →'}
           </button>
         </form>
-        <div className="pl-likes" role="group" aria-label="What are you into?">
-          <span>What are you into?</span>
-          {INTERESTS.map((x) => (
-            <button key={x} type="button" className={likes.includes(x) ? 'on' : ''} aria-pressed={likes.includes(x)}
-              onClick={() => setLikes((l) => l.includes(x) ? l.filter((y) => y !== x) : [...l, x])}>{x}</button>
-          ))}
-        </div>
+        <Chips label="What are you into?" options={INTERESTS} value={likes} onChange={setLikes} />
+        <Chips label="Activities you like" options={ACTIVITIES} value={acts} onChange={setActs} />
+        <Chips label="Food you like" options={FOODS} value={foods} onChange={setFoods} />
+        <input className="pl-notes" placeholder="Anything else Otto should know? Allergies, must-sees, slow mornings…"
+          value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} />
         {err && <p className="pl-err">{err}</p>}
       </section>
 

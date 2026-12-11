@@ -97,3 +97,5 @@
 .pl-likes button { border: 1.5px solid var(--line); background: var(--card); padding: 7px 14px; border-radius: 999px; font-weight: 600; transition: all .15s; }
 .pl-likes button:hover { border-color: var(--ink); }
 .pl-likes button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pl-notes { display: block; width: 100%; margin-top: 14px; border: 1.5px solid var(--line); background: var(--card); padding: 11px 16px; border-radius: 14px; font: inherit; }
+.pl-notes:focus { outline: none; border-color: var(--ink); }

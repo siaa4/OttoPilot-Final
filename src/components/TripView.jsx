@@ -62,7 +62,7 @@ function TripView({ goChat, goPlan }) {
           <p>{fmtDate(trip.start)} – {fmtDate(trip.end)} · {days.length} day{days.length === 1 ? '' : 's'}
             {flight && <> · ✈ {flight.item_name.replace(/\s*\(round trip\)/, '')}</>}
             {hotel && <> · 🛏 {hotel.item_name}</>}
-            {trip.vibe && <> · Into {trip.vibe.toLowerCase()}</>}</p>
+            {trip.vibe && <> · {trip.vibe.includes(':') ? trip.vibe.split(' | ').join(' · ') : `Into ${trip.vibe.toLowerCase()}`}</>}</p>
         </div>
         <div className="tv-money">
           <div className="tv-ring" style={{ '--p': pct }}><span>{Math.round(pct)}%</span></div>

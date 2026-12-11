@@ -121,6 +121,9 @@ def plan_trip(trip_id, pace="balanced", client=None) -> dict:
         "The traveler picked their flight. Build the whole itinerary now.\n"
         "1. get_trip_overview. 2. Pick ONE hotel for every night (add it to each day, same name). "
         "3. For each day, add activities and meals that match the vibe, respecting energy caps and money. "
+        "The vibe lists what they're into, the activities and food they like, and notes: pick activities from "
+        "their liked activities and restaurants that fit their food picks; treat diet picks (Vegetarian, Vegan, "
+        "Halal, Gluten-free) and allergies in notes as hard rules, not suggestions. "
         "4. Finish with get_remaining_budget and a 3-4 sentence summary of the trip's shape "
         "(which day is the big one, where you saved money, any trade-offs)."), client=client)
 

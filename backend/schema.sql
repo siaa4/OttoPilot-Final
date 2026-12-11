@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS trips (
   country VARCHAR(100), city VARCHAR(100), departing_from VARCHAR(150),
   start_date DATE, end_date DATE, num_days INT,
   budget DECIMAL(10,2) NOT NULL DEFAULT 0,
-  vibe VARCHAR(255),
+  vibe TEXT,              -- interests | activities | food | notes
   status VARCHAR(20) DEFAULT 'draft',
   booking_url VARCHAR(500),
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
