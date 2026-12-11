@@ -61,9 +61,9 @@ def generate(trip_id, client):
     from concurrent.futures import ThreadPoolExecutor
     from agent import placeinfo
     with ThreadPoolExecutor(max_workers=8) as pool:
-        # Check every idea against Google Maps: places marked closed are dropped.
+        # Check every idea against Google Maps: places that are closed or that Maps can't find are dropped.
         infos = list(pool.map(lambda i: placeinfo.lookup(i["name"], t["city"]), ideas))
-        ideas = [i for i, info in zip(ideas, infos) if not placeinfo.closed(info)]
+        ideas = [i for i, info in zip(ideas, infos) if placeinfo.keep(i["name"], info)]
         for idea, img in zip(ideas, pool.map(lambda i: images.photo(i["name"], t["city"]), ideas)):
             idea["image"] = img
     images.unique(ideas)

@@ -75,36 +75,22 @@ def _clean(name: str) -> str:
 
 
 def photo(name: str, city: str) -> str | None:
+    """A photo of this exact place: its Google Maps listing photo first, else a matching Wikipedia article's.
+    Nothing is saved when a service didn't answer, so a slow or rate-limited lookup is retried next time."""
     name = _clean(name)
-    key = f"v3|{name}|{city}".lower()  # v2: photos must match the place (old cache had look-alikes)
+    key = f"v5|{name}|{city}".lower()
     with _lock:
         if key in _cache:
             return _cache[key]
-    # Network lookups happen outside the lock so many photos can load at once.
-    url = None
-    for q in (f"{name} {city}",):  # the place itself only: a wrong photo is worse than none
-        ckey = f"{q}|".lower() if q == city else None
-        with _lock:
-            cached = ckey and ckey in _cache
-            url = _cache.get(ckey) if cached else None
-        if not cached:
-            url = _lookup(q, name)
-            if url == "busy":
-                return None  # don't cache; next refresh tries again
-            if ckey:
-                with _lock:
-                    _cache[ckey] = url
-        if url:
-            break
-    if not url:
-        # No matching Wikipedia article (most restaurants, bars, small spots): use the place's own photo
-        # from its Google Maps listing, if Maps found this exact place.
-        from agent import placeinfo
-        info = placeinfo.lookup(name, city)
-        if info is None:
-            return None  # Maps didn't answer (slow / no key): don't save "no photo", try again next time
-        if info.get("photo") and _matches(name, info.get("title", "")):
-            url = info["photo"]
+    from agent import placeinfo
+    info = placeinfo.lookup(name, city)  # cached on disk; the same lookup gives the place's links + closed check
+    # Maps searched this exact name, so one shared word is enough ("...Jazz at O Bom O Mau e o Vilão" -> "O Bom O Mau e O Vilão")
+    if info and info.get("photo") and _words(name) & _words(info.get("title", "")):
+        url = info["photo"]
+    else:
+        url = _lookup(f"{name} {city}", name)
+        if url == "busy" or (url is None and info is None):
+            return None  # a service didn't answer: don't save "no photo"
     with _lock:
         _cache[key] = url
         _save()

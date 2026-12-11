@@ -26,6 +26,17 @@ def closed(info) -> bool:
         any(w in str(info.get("open_state") or "").lower() for w in ("permanently closed", "temporarily closed"))
 
 
+def fake(name, info) -> bool:
+    """Google Maps answered but has no place by this name (the AI made it up, or it's long gone)."""
+    from agent import images
+    return info is not None and not (info and images._words(name) & images._words(info.get("title", "")))
+
+
+def keep(name, info) -> bool:
+    """Show this place only if Maps knows it and it isn't closed. If Maps didn't answer, give it the benefit of the doubt."""
+    return not closed(info) and not fake(name, info)
+
+
 def links(name, city, site=None):
     """Real links for a place: its Google Maps record (official site, booking), else the AI's suggested site if it
     really loads and matches the name, plus its Wikipedia article. Maps is only the last resort."""

@@ -240,7 +240,7 @@ def trip_ideas(trip_id: int, body: IdeasReq = IdeasReq()):
         from agent import placeinfo
         with ThreadPoolExecutor(max_workers=8) as pool:
             infos = list(pool.map(lambda i: placeinfo.lookup(i["name"], city), st["ideas"]))
-            st["ideas"] = [i for i, info in zip(st["ideas"], infos) if not placeinfo.closed(info)]
+            st["ideas"] = [i for i, info in zip(st["ideas"], infos) if placeinfo.keep(i["name"], info)]
             for i, img in zip(st["ideas"], pool.map(lambda i: images.photo(i["name"], city), st["ideas"])):
                 i["image"] = img
         images.unique(st["ideas"])

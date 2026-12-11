@@ -6,6 +6,7 @@ from types import SimpleNamespace as NS
 tmp = tempfile.mkdtemp()
 os.environ["OTTO_DEV_DB"] = os.path.join(tmp, "t.sqlite")
 os.environ["OTTO_STATE_DIR"] = tmp
+os.environ["SERPAPI_KEY"] = ""  # tests stay offline (mock flights, no Maps lookups) and don't use up API searches
 
 from agent import loop, tools  # noqa: E402
 from agent.db import q  # noqa: E402
