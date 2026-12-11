@@ -155,8 +155,12 @@ function Chat({ goPlan, goTrip, place, onClose }) {
     setChat((c) => [...c, { role: 'user', text: byOtto ? `You pick my flight ${back ? 'back' : 'there'}.` : `I'll take the ${label}.` }])
     try {
       const r = await api(`/agent/trips/${trip.trip_id}/flights/select`, { option_id: o.id })
+      // One click books the round trip: Otto picks the best-value flight back (cheapest, fewer stops) right away.
+      const best = !r.flight && [...(r.return_options || [])].sort((a, b) => (a.price + 60 * (a.stops || 0)) - (b.price + 60 * (b.stops || 0)))[0]
+      if (best) await api(`/agent/trips/${trip.trip_id}/flights/select`, { option_id: best.option_id })
       setItin(await api(`/agent/trips/${trip.trip_id}/itinerary`))
-      if (!r.flight) setChat((c) => [...c, { role: 'otto', text: `${byOtto ? `I picked ${o.flight.airline}, the best value. ` : 'Nice pick! '}Now choose your flight back.` }])
+      if (best) setChat((c) => [...c, { role: 'otto', text: `${byOtto ? `I picked ${o.flight.airline} there, the best value. ` : 'Nice pick! '}I booked ${best.airline} back for $${Math.round(best.price)} round trip, the best value. Tell me if you want a different flight back.` }])
+      else if (!r.flight) setChat((c) => [...c, { role: 'otto', text: 'Now choose your flight back.' }])
     } catch (e) {
       setChat((c) => [...c, { role: 'otto', text: `That didn't go through: ${e.message}` }])
     }
