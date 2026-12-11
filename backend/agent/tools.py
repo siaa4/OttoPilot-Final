@@ -204,6 +204,15 @@ def _show_options(trip_id, kind, options, day_number=None, prompt=""):
         opts, leg = [_flight_card(f) for f in found[:4]], ("back" if back else "out")
         if back:
             prompt = prompt or f"Pick your flight back to {st['outbound']['from']}"
+    elif kind == "hotel" and st.get("stay_options") and any(str(o.get("option_id", "")).upper().startswith("S")
+                                                           for o in options if isinstance(o, dict)):
+        # Real listings from find_hotels: photos, rating, live price and a link to the listing.
+        ids = [str(o.get("option_id")).upper() for o in options if isinstance(o, dict)]
+        pool = {s["option_id"]: s for s in st["stay_options"]}
+        opts = [{"id": s["option_id"], "name": s["name"], "price": s["price"], "area": s["area"],
+                 "description": s["description"], "image": (s["photos"] or [None])[0], "photos": s["photos"],
+                 "rating": s["rating"], "reviews": s["reviews"], "nightly": s["nightly"], "link": s["link"],
+                 "type": s["type"], "real": True} for i in ids[:6] if (s := pool.get(i))]
     else:
         opts = [{"id": str(n), "name": str(o.get("name", ""))[:80], "price": float(o.get("price", 0)),
                  "description": str(o.get("description", ""))[:160], "area": str(o.get("area", ""))[:40]}

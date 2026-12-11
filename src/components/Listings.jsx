@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import FlightDetail from './FlightDetail'
 import './Listings.css'
 
@@ -34,9 +34,29 @@ function FlightTicket({ f }) {
   )
 }
 
+// Photo with its own little arrows when a real listing has several pictures (like Airbnb).
+function Photos({ o, icon, badge }) {
+  const pics = o.photos?.length ? o.photos : o.image ? [o.image] : []
+  const [n, setN] = useState(0)
+  const go = (e, d) => { e.stopPropagation(); setN((n + d + pics.length) % pics.length) }
+  return (
+    <div className="listing-photo" style={pics.length ? { backgroundImage: `url("${pics[n]}")` } : undefined}>
+      {!pics.length && <span>{icon}</span>}
+      {badge}
+      {pics.length > 1 && <>
+        <button type="button" className="ph-arrow l" onClick={(e) => go(e, -1)} aria-label="Previous photo">‹</button>
+        <button type="button" className="ph-arrow r" onClick={(e) => go(e, 1)} aria-label="Next photo">›</button>
+        <div className="ph-dots">{pics.map((_, i) => <i key={i} className={i === n ? 'on' : ''} />)}</div>
+      </>}
+    </div>
+  )
+}
+
 // Listings Otto wants the traveler to choose from (flights, hotels, …). Picking one tells Otto.
 function Listings({ pending, onPick, disabled }) {
   const [open, setOpen] = useState(null)
+  const row = useRef(null)
+  const slide = (d) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.85, behavior: 'smooth' })
   if (!pending?.options?.length) return null
   const back = pending.leg === 'back'
   const pickMsg = (o) => (pending.kind === 'flight'
@@ -46,29 +66,35 @@ function Listings({ pending, onPick, disabled }) {
   return (
     <div className={"listings listings-" + pending.kind}>
       <h4>{pending.prompt || (pending.kind === 'flight' ? (back ? 'Pick your flight back' : 'Pick your flight there') : TITLE[pending.kind])}{pending.day_number ? ` · Day ${pending.day_number}` : ''}</h4>
-      <div className="listings-row">
+      <div className="carousel">
+      <button type="button" className="car-arrow l" onClick={() => slide(-1)} aria-label="Previous">←</button>
+      <div className="listings-row" ref={row}>
         {pending.options.map((o) => (
           <article key={o.id} className={'listing kind-' + pending.kind + (o.flight ? ' clickable' : '')}
             onClick={o.flight ? () => setOpen(o) : undefined}
             role={o.flight ? 'button' : undefined} tabIndex={o.flight ? 0 : undefined}
             onKeyDown={o.flight ? (e) => e.key === 'Enter' && setOpen(o) : undefined}>
-            <div className="listing-photo" style={o.image ? { backgroundImage: `url("${o.image}")` } : undefined}>
-              {!o.image && <span>{ICON[pending.kind]}</span>}
-              {o.price === cheapest && pending.options.length > 1 && <em>Lowest price</em>}
-            </div>
+            <Photos o={o} icon={ICON[pending.kind]} badge={o.price === cheapest && pending.options.length > 1 && <em>Lowest price</em>} />
             <div className="listing-body">
               <b>{o.flight ? o.flight.airline : o.name}</b>
+              {(o.rating || o.type) && <small className="listing-meta">
+                {o.rating && <span className="stars">★ {Number(o.rating).toFixed(1)}{o.reviews ? ` (${o.reviews.toLocaleString()})` : ''}</span>}
+                {o.type && <span>{o.type}</span>}
+              </small>}
               {o.area && <small>{o.area}</small>}
               {o.flight ? <FlightTicket f={o.flight} /> : o.description && <p>{o.description}</p>}
               <div className="listing-foot">
-                <span>{money(o.price)}<small>{pending.kind === 'hotel' ? ' total' : pending.kind === 'flight' ? (back ? ' round trip' : ' round trip from') : ''}</small></span>
+                <span>{money(o.price)}<small>{pending.kind === 'hotel' ? (o.nightly ? ` total · $${Math.round(o.nightly)}/night` : ' total') : pending.kind === 'flight' ? (back ? ' round trip' : ' round trip from') : ''}</small></span>
                 {o.flight && <span className="listing-more">Details</span>}
+                {o.link && <a className="listing-more" href={o.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>View listing ↗</a>}
                 <button className="btn btn-accent sm" disabled={disabled}
                   onClick={(e) => { e.stopPropagation(); onPick(pickMsg(o)) }}>Choose</button>
               </div>
             </div>
           </article>
         ))}
+      </div>
+      <button type="button" className="car-arrow r" onClick={() => slide(1)} aria-label="Next">→</button>
       </div>
       {open && <FlightDetail option={open} back={back} disabled={disabled} onClose={() => setOpen(null)} onPick={() => onPick(pickMsg(open))} />}
       <button className="listings-any" disabled={disabled} onClick={() => onPick(pending.kind === 'flight' ? `You choose the best-value flight ${back ? 'back' : 'there'} for me.` : 'You choose the best value for me.')}>

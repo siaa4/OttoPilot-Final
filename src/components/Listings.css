@@ -44,3 +44,27 @@
 .listings-flight .ticket-end span, .listings-flight .ticket-date, .listings-flight .ticket-note { font-size: 14px !important; }
 .listings-flight .listing-foot > span:first-child { font-size: 24px; }
 .listings-flight .listing-foot > span:first-child small { font-size: 12px; }
+
+/* Carousel: one sliding row with arrows */
+.carousel { position: relative; }
+.carousel .listings-row, .listings-flight .carousel .listings-row { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+  scroll-behavior: smooth; scrollbar-width: none; padding: 4px 2px 8px; }
+.carousel .listings-row::-webkit-scrollbar { display: none; }
+.carousel .listing { flex: 0 0 280px; scroll-snap-align: start; }
+.listings-flight .carousel .listing { flex-basis: 330px; }
+.car-arrow { position: absolute; top: 40%; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line);
+  background: var(--card); font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px -6px rgba(0,0,0,.25); transition: transform .15s; }
+.car-arrow:hover { transform: scale(1.08); border-color: var(--ink); }
+.car-arrow.l { left: -18px; } .car-arrow.r { right: -18px; }
+.kind-hotel .listing-photo { height: 170px; }
+/* Photo arrows + dots on real listings */
+.ph-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; border: 0;
+  background: rgba(255,255,255,.9); font-size: 18px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.listing:hover .ph-arrow { opacity: 1; }
+.ph-arrow.l { left: 8px; } .ph-arrow.r { right: 8px; }
+.ph-dots { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 4px; }
+.ph-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.55); }
+.ph-dots i.on { background: #fff; }
+.listing-meta { display: flex; gap: 8px; align-items: center; }
+.listing-meta .stars { color: var(--ink); font-weight: 700; }
+.listing-meta span + span { text-transform: capitalize; }
