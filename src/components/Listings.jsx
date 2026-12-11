@@ -44,7 +44,7 @@ function Listings({ pending, onPick, disabled }) {
     : `I'll take ${o.name} for ${money(o.price)}.`)
   const cheapest = Math.min(...pending.options.map((o) => o.price))
   return (
-    <div className="listings">
+    <div className={"listings listings-" + pending.kind}>
       <h4>{pending.prompt || (pending.kind === 'flight' ? (back ? 'Pick your flight back' : 'Pick your flight there') : TITLE[pending.kind])}{pending.day_number ? ` · Day ${pending.day_number}` : ''}</h4>
       <div className="listings-row">
         {pending.options.map((o) => (

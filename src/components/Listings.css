@@ -34,3 +34,13 @@
 .ticket-mid i::after { content: '✈'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; background: var(--card); padding: 0 3px; color: var(--accent); font-style: normal; }
 .ticket-mid small { font-size: 12px !important; font-weight: 600; }
 .ticket-note { margin: 2px 0 0 !important; font-size: 13px !important; color: var(--ink) !important; font-weight: 500; }
+
+/* Flight cards: wider and roomier than hotel/food cards */
+.listings-flight h4 { font-size: 15px; color: var(--ink); }
+.listings-flight .listings-row { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.listings-flight .listing-body { padding: 16px 18px 18px; gap: 6px; }
+.listings-flight .listing-body > b { font-size: 19px; }
+.listings-flight .ticket-end b { font-size: 24px !important; }
+.listings-flight .ticket-end span, .listings-flight .ticket-date, .listings-flight .ticket-note { font-size: 14px !important; }
+.listings-flight .listing-foot > span:first-child { font-size: 24px; }
+.listings-flight .listing-foot > span:first-child small { font-size: 12px; }
