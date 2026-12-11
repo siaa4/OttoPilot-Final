@@ -221,7 +221,9 @@ def itinerary_view(trip_id: int):
     if pending and pending["kind"] != "flight":
         city = (it.get("trip") or {}).get("city") or ""
         for o in pending["options"]:
-            if not o.get("real"):  # real listings already carry their own photos
+            # Only real listings (from find_hotels) get photos. A stock photo looked up by an invented
+            # name is usually the wrong place, so suggested stays show a plain card instead.
+            if not o.get("real") and pending["kind"] != "hotel":
                 o["image"] = images.photo(o["name"], city)
     it["pending"] = pending
     opts = st.get("price_options", {})

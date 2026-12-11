@@ -81,6 +81,7 @@ function Listings({ pending, onPick, disabled }) {
                 {o.rating && <span className="stars">★ {Number(o.rating).toFixed(1)}{o.reviews ? ` (${o.reviews.toLocaleString()})` : ''}</span>}
                 {o.type && <span>{o.type}</span>}
               </small>}
+              {pending.kind === 'hotel' && !o.real && <small className="listing-suggested">Suggested by Otto · not a live listing</small>}
               {o.area && <small>{o.area}</small>}
               {o.flight ? <FlightTicket f={o.flight} /> : o.description && <p>{o.description}</p>}
               <div className="listing-foot">

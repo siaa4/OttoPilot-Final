@@ -68,3 +68,5 @@
 .listing-meta { display: flex; gap: 8px; align-items: center; }
 .listing-meta .stars { color: var(--ink); font-weight: 700; }
 .listing-meta span + span { text-transform: capitalize; }
+.listing-suggested { color: var(--accent) !important; font-weight: 600; }
+.kind-hotel .listing-photo:not([style]) { background: linear-gradient(135deg, #fff1ec, #ffe2d6); }
