@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { useTrip } from '../trip'
+import PlaceDetail from './PlaceDetail'
 import './ItemCard.css'
 
 const money = (n) => `$${Number(n || 0).toFixed(0)}`
@@ -14,11 +17,19 @@ export function priceTier(item) {
 
 // One itinerary item: photo, name, when, and the price tiers Otto found (the picked tier is highlighted).
 function ItemCard({ item }) {
+  const { trip } = useTrip()
+  const [open, setOpen] = useState(false)
   const opts = item.price_options || []
   const tier = priceTier(item)
   const cheapest = opts.length > 1 && Math.round(item.cost) === Math.round(Math.min(...opts.map((o) => o.price)))
   return (
-    <article className="item-card">
+    <>
+    {open && <PlaceDetail onClose={() => setOpen(false)} city={trip?.city || ''}
+      place={{ ...item, name: item.item_name, area: item.address }} />}
+    <article className={'item-card' + (item.item_type !== 'flight' ? ' clickable' : '')}
+      onClick={item.item_type !== 'flight' ? () => setOpen(true) : undefined}
+      role={item.item_type !== 'flight' ? 'button' : undefined} tabIndex={item.item_type !== 'flight' ? 0 : undefined}
+      onKeyDown={item.item_type !== 'flight' ? (e) => e.key === 'Enter' && setOpen(true) : undefined}>
       <div className="item-photo" style={item.image ? { backgroundImage: `url("${item.image}")` } : undefined}>
         {!item.image && <span>{ICON[item.item_type] || '📍'}</span>}
         <em>{item.item_type === 'flight' ? 'flight' : item.time_of_day || item.item_type}</em>
@@ -44,6 +55,7 @@ function ItemCard({ item }) {
         )}
       </div>
     </article>
+    </>
   )
 }
 

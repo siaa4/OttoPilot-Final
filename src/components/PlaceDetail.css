@@ -1,0 +1,11 @@
+.pd-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(10,14,20,.55); backdrop-filter: blur(4px); padding: 20px; }
+.pd { position: relative; width: min(620px, 96vw); max-height: 92vh; overflow: auto; background: var(--card); border-radius: 24px; box-shadow: 0 40px 100px -30px rgba(0,0,0,.5); }
+.pd-close { position: absolute; top: 14px; right: 14px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); font-size: 16px; cursor: pointer; }
+.pd-photo { position: relative; height: 280px; background: linear-gradient(135deg, #fff1ec, #ffe2d6) center / cover no-repeat; }
+.pd-photo em { position: absolute; left: 16px; bottom: 14px; font-style: normal; font-size: 12px; font-weight: 800; text-transform: capitalize; background: rgba(255,255,255,.95); padding: 4px 11px; border-radius: 99px; }
+.pd-body { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
+.pd-body h2 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
+.pd-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); text-transform: none; }
+.pd-desc { margin: 0; font-size: 16px; line-height: 1.5; }
+.pd-why { margin: 0; font-size: 15px; line-height: 1.5; background: #fff4ef; border-radius: 14px; padding: 12px 14px; }
+.pd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }

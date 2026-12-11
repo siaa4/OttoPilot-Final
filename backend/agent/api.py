@@ -208,6 +208,51 @@ def select_stay(trip_id: int, body: StayPick):
     return {"item_id": item_id, "stay": s, **tools._money(trip_id)}
 
 
+class IdeasReq(BaseModel):
+    refresh: bool = False
+
+
+class PicksReq(BaseModel):
+    ids: list[str]
+
+
+@router.post("/trips/{trip_id}/ideas")
+def trip_ideas(trip_id: int, body: IdeasReq = IdeasReq()):
+    """Top things to do for this trip (about 5 per day) for the traveler to browse and pick."""
+    from agent import ideas
+    _trip(trip_id)
+    st = state.load(trip_id)
+    if st.get("ideas") and not body.refresh:
+        return st["ideas"]
+    q.add_step(trip_id, "Finding ideas", "Top things to do that match what you like.")
+    return ideas.generate(trip_id, loop._client())
+
+
+@router.post("/trips/{trip_id}/ideas/plan")
+def plan_from_picks(trip_id: int, body: PicksReq):
+    """Build the days around the picked ideas."""
+    _trip(trip_id)
+    pool = {i["id"]: i for i in state.load(trip_id).get("ideas", [])}
+    picks = [pool[i] for i in body.ids if i in pool]
+    if not picks:
+        raise HTTPException(400, "pick at least one idea")
+    t = q.get_trip(trip_id)
+    out = loop.plan_with_picks(trip_id, picks)
+    q.add_message(t["user_id"], trip_id, "otter", out["reply"])
+    return {**out, "itinerary": itinerary_view(trip_id)}
+
+
+@router.get("/trips/{trip_id}/share")
+def share_text(trip_id: int):
+    """The itinerary as plain text, for texting or emailing."""
+    from agent import pdf
+    st = state.load(trip_id)
+    it = itinerary.build(trip_id, pace=st["pace"], shape=st["shape"], day_overrides=state.overrides(st))
+    if not it:
+        raise HTTPException(404, "trip not found")
+    return {"subject": f"My {it['trip']['city']} trip", "text": pdf.text(it)}
+
+
 @router.post("/trips/{trip_id}/plan")
 def plan(trip_id: int, body: PlanReq = PlanReq()):
     _trip(trip_id)

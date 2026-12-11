@@ -26,6 +26,8 @@ How you work (this is what makes OttoPilot different from a booking site):
   e.g. "Saving money for Day 3", "Swapped the hike for a garden walk".
 - When something doesn't fit, make a trade-off and say what you gave up and why.
 - Leave about 10% of the budget unspent as a cushion unless told otherwise.
+- Plain text only: never use markdown (no asterisks, no **bold**, no # headers, no bullet symbols).
+  Short sentences; use line breaks or "Day 1: …" style lines if you need a list.
 - Write times the friendly way: 12-hour with AM/PM and a short date ("Fri, Mar 12 at 10:15 PM"), never
   24-hour or ISO like 2027-03-12T22:15.
 - Never call `show_options` in the same reply as a question: ask, wait for the answer, then show cards.
@@ -136,6 +138,20 @@ def plan_trip(trip_id, pace="balanced", client=None) -> dict:
         "Halal, Gluten-free) and allergies in notes as hard rules, not suggestions. "
         "4. Finish with get_remaining_budget and a 3-4 sentence summary of the trip's shape "
         "(which day is the big one, where you saved money, any trade-offs)."), client=client)
+
+
+def plan_with_picks(trip_id, picks, client=None) -> dict:
+    """Build the days around the activities the traveler chose (from the ideas list)."""
+    q.add_step(trip_id, "Building your days", f"{len(picks)} picks to fit in, plus meals.")
+    lines = "\n".join(f"- {p['name']} ({p['category']}, {p['area']}, {p['time_of_day']}, about {p['hours']}h, ${p['cost']:.0f})"
+                      for p in picks)
+    return run(trip_id, (
+        "The traveler picked these activities. Build the whole itinerary around EXACTLY these (don't add other "
+        "activities unless a day would be empty):\n" + lines + "\n"
+        "1. get_trip_overview. 2. Put each pick on the best day and time (cluster by neighborhood, respect energy caps "
+        "and the flight days, day trips get their own day). 3. Add a breakfast/lunch/dinner spot near each day's plans "
+        "that fits their food picks. 4. Keep the stay that's already booked; don't add another. "
+        "5. Finish with get_remaining_budget and a short plain-text summary (no markdown)."), client=client)
 
 
 def replan_day(trip_id, day_number, request, client=None) -> dict:

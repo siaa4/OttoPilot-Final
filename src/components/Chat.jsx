@@ -3,6 +3,8 @@ import { api, useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import Listings, { FlightTicket } from './Listings'
 import TripList from './TripList'
+import Ideas from './Ideas'
+import Share from './Share'
 import PlaceInput from './PlaceInput'
 import DateInput from './DateInput'
 import { loadAirports, searchAirports } from '../airports'
@@ -60,7 +62,7 @@ function TripCards({ itin, goTrip }) {
     <div className="chat-trip">
       <div className="chat-trip-actions">
         {goTrip && <button className="btn btn-dark sm" onClick={goTrip}>Open full trip: map, budget →</button>}
-        <a className="btn btn-accent sm" href={`/agent/trips/${itin.trip.trip_id}/pdf`} target="_blank" rel="noreferrer">Export PDF ↓</a>
+        <Share trip={itin.trip} />
       </div>
       {days.map((d) => (
         <div key={d.day_number}>
@@ -75,7 +77,7 @@ function TripCards({ itin, goTrip }) {
 }
 
 // Flight picks carry an option code (F5, R2) so Otto knows exactly which one; people don't need to see it.
-const clean = (t) => String(t || '').replace(/\s*\((?:option\s+)?[FR]\d+\)/gi, '').replace(/\b(?:option\s+)[FR]\d+\b/gi, 'that one')
+const clean = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^\s*[*-]\s+/gm, '• ').replace(/\*/g, '').replace(/\s*\((?:option\s+)?[FR]\d+\)/gi, '').replace(/\b(?:option\s+)[FR]\d+\b/gi, 'that one')
 
 // Pinned at the top of the chat: what's been picked so far (flight there, flight back, stay).
 function TripSoFar({ itin }) {
@@ -176,7 +178,7 @@ function Chat({ goPlan, goTrip, place, onClose }) {
     try {
       await api(`/agent/trips/${trip.trip_id}/stays/select`, { option_id: o.id })
       setItin(await api(`/agent/trips/${trip.trip_id}/itinerary`))
-      await ask(`I booked my stay: ${o.name} ($${Math.round(o.price)} for the whole stay). Now plan my days!`)
+      setChat((c) => [...c, { role: 'otto', text: `${o.name} is booked! Now pick the things you want to do and I'll build your days around them.` }])
     } catch (e) {
       setChat((c) => [...c, { role: 'otto', text: `That didn't go through: ${e.message}` }])
     }
@@ -184,6 +186,8 @@ function Chat({ goPlan, goTrip, place, onClose }) {
   }
 
   const askStay = itin?.flight_picks?.booked && !itin?.stay && !itin?.pending && !busy
+  const planned = (itin?.days || []).some((d) => d.items.some((i) => i.item_type === 'activity' || i.item_type === 'restaurant'))
+  const showIdeas = itin?.stay && !planned && !itin?.pending && trip
 
   return (
     <div className="chat-shell">
@@ -224,6 +228,8 @@ function Chat({ goPlan, goTrip, place, onClose }) {
           )}
           <TripCards itin={itin} goTrip={goTrip} />
           {askStay && <StayChooser onChoose={chooseStayKind} busy={picking} />}
+          {showIdeas && <Ideas trip={trip} days={itin.days.length} setBusy={setPicking}
+            onBuilt={(r) => { setItin(r.itinerary); setChat((c) => [...c, { role: 'otto', text: r.reply }]) }} />}
           {!busy && <Listings pending={itin?.pending} onPick={send} onPickFlight={pickFlight} onPickStay={pickStay} disabled={busy || picking} />}
           {busy && <div className="msg otto"><div className="avatar">✈</div><div className="bubble typing"><i /><i /><i /></div></div>}
           <div ref={endRef} />

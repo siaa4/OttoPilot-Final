@@ -151,3 +151,23 @@ def _heading(pdf, text, right=""):
     pdf.set_draw_color(*LINE)
     pdf.line(18, pdf.get_y(), pdf.w - 18, pdf.get_y())
     pdf.ln(3)
+
+
+def text(it):
+    """Plain-text itinerary (for SMS / email)."""
+    t = it["trip"]
+    out = [f"{t['city']}{', ' + t['country'] if t.get('country') else ''} - {_date(t['start_date'])} to {_date(t['end_date'])}",
+           f"Budget {_money(it['budget'])}, planned {_money(it['spent'])}, {_money(it['remaining'])} left", ""]
+    start = datetime.fromisoformat(str(t["start_date"])[:10])
+    for d in it["days"]:
+        day = datetime.fromordinal(start.toordinal() + d["day_number"] - 1).strftime("%a %b %-d")
+        out.append(f"Day {d['day_number']} ({day})")
+        for i in d["items"]:
+            if i["item_type"] == "flight":
+                out.append(f"  Flight: {i['item_name'].replace(' (there)', '').replace(' (back)', '')}, {_when(i.get('departure_time'))}")
+            else:
+                slot = SLOT.get(i.get("time_of_day"), "")
+                out.append(f"  {slot + ': ' if slot else ''}{i['item_name']}{' - ' + _money(i['cost']) if i['cost'] else ''}")
+        out.append("")
+    out.append("Planned with Otto on OttoPilot")
+    return "\n".join(out)

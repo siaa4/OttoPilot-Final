@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import Share from './Share'
 import { api, useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import TripMap from './TripMap'
@@ -73,7 +74,7 @@ function TripView({ goChat, goPlan }) {
         </div>
         <div className="tv-actions no-print">
           <button className="btn btn-ghost sm" onClick={goChat}>Ask Otto</button>
-          <a className="btn btn-dark sm" href={`/agent/trips/${trip.trip_id}/pdf`} target="_blank" rel="noreferrer">Download PDF</a>
+          <Share trip={trip} />
         </div>
       </header>
 

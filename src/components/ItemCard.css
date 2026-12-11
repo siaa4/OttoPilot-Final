@@ -26,3 +26,5 @@
 .item-tier i { font-style: normal; color: var(--line); }
 .item-deal { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #1f7a3d;
   background: #e8f6ec; padding: 2px 8px; border-radius: 99px; }
+.item-card.clickable { cursor: pointer; transition: transform .15s, border-color .15s; }
+.item-card.clickable:hover { transform: translateY(-2px); }
