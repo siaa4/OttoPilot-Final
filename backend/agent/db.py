@@ -1,6 +1,6 @@
 """Pick the database module.
 
-OTTO_DB=real  -> backend/trip_queries.py (MySQL, see schema.sql)
+OTTO_DB=real  -> backend/trip_queries.py: Enzo's Methods.py on MySQL (schema: database/OttoPilot.sql)
 anything else -> devdb/trip_queries.py (local SQLite stand-in, same methods)
 """
 import os

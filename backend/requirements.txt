@@ -5,5 +5,5 @@ requests
 pydantic
 httpx
 pytest
-PyMySQL>=1.1
+mysql-connector-python>=8.0
 fpdf2>=2.7
