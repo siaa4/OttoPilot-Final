@@ -17,16 +17,18 @@ function PlaceDetail({ place, city, onClose, picked, onToggle }) {
   const [loading, setLoading] = useState(place.item_type !== 'hotel')
   useEffect(() => {
     if (place.item_type === 'hotel') return
-    api(`/agent/place?name=${encodeURIComponent(place.name)}&city=${encodeURIComponent(city)}`)
-      .then((r) => setInfo(r && r.maps ? r : null)).catch(() => {}).finally(() => setLoading(false))
+    api(`/agent/place?name=${encodeURIComponent(place.name)}&city=${encodeURIComponent(city)}&site=${encodeURIComponent(place.website || '')}`)
+      .then((r) => setInfo(r && (r.maps || r.website || r.wiki) ? r : null)).catch(() => {}).finally(() => setLoading(false))
   }, [place.name, city, place.item_type])
 
   const where = info?.address || [place.area || place.address, city].filter(Boolean).join(', ')
   const isFood = place.item_type === 'restaurant' || place.kind === 'restaurant' || place.category === 'Food & drink'
-  const site = info?.website || place.website || (place.link && !place.link.includes('google.com/search') ? place.link : '')
+  // Only links the server checked: the place's official site (from Maps, or the AI's guess if it really loads),
+  // its booking page, and its Wikipedia article. Maps is just the map button, never the "book" button.
+  const site = info?.website || (place.item_type === 'hotel' && place.link) || ''
   const mapLink = info?.maps || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name}, ${city}`)}`
-  // Booking goes to the place itself: its booking link, else its official site, else its Maps page.
-  const bookLink = place.item_type === 'hotel' && place.link ? place.link : info?.book || site || mapLink
+  const bookLink = place.item_type === 'hotel' && place.link ? place.link : info?.book || ''
+  const free = !Number(place.cost)
 
   return createPortal(
     <div className="pd-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -53,10 +55,12 @@ function PlaceDetail({ place, city, onClose, picked, onToggle }) {
           {place.why && <p className="pd-why"><b>Why it's worth it:</b> {place.why}</p>}
           <div className="pd-actions">
             {loading && <span className="pd-loading">Finding the exact place…</span>}
-            <a className="btn btn-accent sm" href={bookLink} target="_blank" rel="noreferrer">
+            {bookLink && <a className="btn btn-accent sm" href={bookLink} target="_blank" rel="noreferrer">
               {isFood ? 'Reserve ↗' : place.item_type === 'hotel' ? 'Open listing ↗' : 'Book / tickets ↗'}
-            </a>
-            {site && <a className="btn btn-ghost sm" href={site} target="_blank" rel="noreferrer">Website ↗</a>}
+            </a>}
+            {site && site !== bookLink && <a className={'btn sm ' + (bookLink ? 'btn-ghost' : 'btn-accent')} href={site} target="_blank" rel="noreferrer">
+              {bookLink || free ? 'Official site ↗' : isFood ? 'Official site · reserve ↗' : 'Official site · tickets ↗'}</a>}
+            {info?.wiki && <a className="btn btn-ghost sm" href={info.wiki} target="_blank" rel="noreferrer">About it ↗</a>}
             <a className="btn btn-ghost sm" href={mapLink} target="_blank" rel="noreferrer">Map &amp; reviews ↗</a>
             {onToggle && (
               <button className={'btn sm ' + (picked ? 'btn-dark' : 'btn-accent')} onClick={() => { onToggle(); onClose() }}>

@@ -131,3 +131,43 @@ def unique(cards: list) -> list:
             for g in group:
                 g["image"] = None
     return cards
+
+
+def wiki_page(name: str, city: str) -> str | None:
+    """The Wikipedia article about this exact place, as a "Learn more" link (None if there isn't one)."""
+    name = _clean(name)
+    key = f"page2|{name}|{city}".lower()
+    with _lock:
+        if key in _cache:
+            return _cache[key]
+    try:
+        r = requests.get(_API, headers=_HEADERS, timeout=6, params={
+            "action": "query", "format": "json", "list": "search", "srsearch": f"{name} {city}", "srlimit": 5})
+        if not any(_matches(name, h.get("title", "")) for h in (r.json().get("query") or {}).get("search", [])):
+            r = requests.get(_API, headers=_HEADERS, timeout=6, params={  # the city can drown out the place
+                "action": "query", "format": "json", "list": "search", "srsearch": name, "srlimit": 5})
+        hits = (r.json().get("query") or {}).get("search", [])
+    except (requests.RequestException, ValueError):
+        return None
+    title = next((h["title"] for h in hits if _matches(name, h.get("title", ""))), None)
+    url = f"https://en.wikipedia.org/wiki/{title.replace(' ', '_')}" if title else None
+    with _lock:
+        _cache[key] = url
+        _save()
+    return url
+
+
+def real_site(url: str, name: str) -> bool:
+    """A website suggested by the AI only counts if it loads and its address looks like this place."""
+    if not url or not url.startswith("http"):
+        return False
+    from urllib.parse import urlparse
+    host = urlparse(url).netloc.lower()
+    if not any(w in host.replace("-", "") for w in {w.replace("-", "") for w in _words(name)}):
+        return False
+    try:
+        r = requests.get(url, headers=_HEADERS, timeout=6, allow_redirects=True, stream=True)
+        r.close()
+        return r.status_code < 400
+    except requests.RequestException:
+        return False

@@ -179,6 +179,10 @@ def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_
     t = q.get_trip(trip_id)
     if not 1 <= day_number <= (t["num_days"] or 1):
         return {"error": f"day must be 1..{t['num_days']}"}
+    if item_type in ("activity", "restaurant"):
+        from agent import placeinfo
+        if placeinfo.closed(placeinfo.lookup(item_name, t["city"])):
+            return {"error": "closed", "detail": f"Google Maps says {item_name} is closed. Pick a different place."}
     before = _day_view(trip_id, day_number)
     projected = before["energy"] + itinerary.item_energy(
         {"item_type": item_type, "item_name": item_name, "description": description})

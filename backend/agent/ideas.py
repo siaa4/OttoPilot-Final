@@ -16,7 +16,8 @@ For each day, options should work together geographically (nearby neighborhoods)
 arrival day and Day {days} the departure day, so keep those lighter. Favor what they like; mix must-sees with hidden
 gems; a long trip can have a day trip as an option. Food spots must match their food picks and treat any diet
 (vegetarian, vegan, halal, gluten-free) or allergy in their notes as a hard rule. Don't repeat a place across days.
-Use real, named places.
+Use real, named places that are open and operating now. Never suggest a place that has permanently closed or
+that you're unsure still exists; long-running, well-known places are safest.
 Each item: {{"day": number, "kind": "activity" or "restaurant", "name": str (just the place/experience name), "description": str (one plain sentence),
 "category": one of "Sights","Museums","Outdoors","Food & drink","Nightlife","Music","Day trip","Shopping","Tours",
 "area": str (neighborhood), "time_of_day": one of "morning","afternoon","evening","night",
@@ -58,7 +59,11 @@ def generate(trip_id, client):
                       "why": str(x.get("why", ""))[:400].replace("*", ""),
                       "website": str(x.get("website") or "") if str(x.get("website") or "").startswith("http") else ""})
     from concurrent.futures import ThreadPoolExecutor
+    from agent import placeinfo
     with ThreadPoolExecutor(max_workers=8) as pool:
+        # Check every idea against Google Maps: places marked closed are dropped.
+        infos = list(pool.map(lambda i: placeinfo.lookup(i["name"], t["city"]), ideas))
+        ideas = [i for i, info in zip(ideas, infos) if not placeinfo.closed(info)]
         for idea, img in zip(ideas, pool.map(lambda i: images.photo(i["name"], t["city"]), ideas)):
             idea["image"] = img
     images.unique(ideas)

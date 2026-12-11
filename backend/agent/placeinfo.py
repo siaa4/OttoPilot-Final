@@ -18,6 +18,25 @@ except (OSError, ValueError):
     _cache = {}
 
 
+def closed(info) -> bool:
+    """Google Maps says this place is permanently or temporarily closed."""
+    if not info:
+        return False
+    return bool(info.get("permanently_closed")) or "closed" in str(info.get("business_status") or "").lower() or \
+        any(w in str(info.get("open_state") or "").lower() for w in ("permanently closed", "temporarily closed"))
+
+
+def links(name, city, site=None):
+    """Real links for a place: its Google Maps record (official site, booking), else the AI's suggested site if it
+    really loads and matches the name, plus its Wikipedia article. Maps is only the last resort."""
+    from agent import images
+    info = dict(lookup(name, city) or {})
+    if not info.get("website") and site and images.real_site(site, name):
+        info["website"] = site
+    info["wiki"] = images.wiki_page(name, city)
+    return info
+
+
 def lookup(name, city):
     key = f"{name}|{city}".lower()
     with _lock:
@@ -57,7 +76,8 @@ def lookup(name, city):
             "address": p.get("address"), "rating": p.get("rating"), "reviews": p.get("reviews"),
             "type": p.get("type"), "phone": p.get("phone"),
             "hours": hours if isinstance(hours, str) else (p.get("operating_hours") and None),
-            "open_state": p.get("open_state"), "photo": p.get("thumbnail"), "price": p.get("price")}
+            "open_state": p.get("open_state"), "photo": p.get("thumbnail"), "price": p.get("price"),
+            "permanently_closed": bool(p.get("permanently_closed")), "business_status": p.get("business_status")}
     with _lock:
         _cache[key] = info
         with open(_FILE, "w") as f:

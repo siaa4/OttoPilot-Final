@@ -67,10 +67,10 @@ class LogIn(BaseModel):
 
 
 @router.get("/place")
-def place_info(name: str, city: str):
-    """Exact details for one place (official site, its Google Maps page, address, rating, hours)."""
+def place_info(name: str, city: str, site: str = ""):
+    """Exact details for one place (official site, booking link, Wikipedia, its Google Maps page, rating, hours)."""
     from agent import placeinfo
-    return placeinfo.lookup(name, city) or {}
+    return placeinfo.links(name, city, site or None)
 
 
 @router.get("/places")
@@ -237,7 +237,10 @@ def trip_ideas(trip_id: int, body: IdeasReq = IdeasReq()):
         # Re-check saved ideas' photos so old look-alike pictures (from before photos had to match) go away.
         city = q.get_trip(trip_id)["city"]
         from concurrent.futures import ThreadPoolExecutor
+        from agent import placeinfo
         with ThreadPoolExecutor(max_workers=8) as pool:
+            infos = list(pool.map(lambda i: placeinfo.lookup(i["name"], city), st["ideas"]))
+            st["ideas"] = [i for i, info in zip(st["ideas"], infos) if not placeinfo.closed(info)]
             for i, img in zip(st["ideas"], pool.map(lambda i: images.photo(i["name"], city), st["ideas"])):
                 i["image"] = img
         images.unique(st["ideas"])

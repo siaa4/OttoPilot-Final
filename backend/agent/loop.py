@@ -15,7 +15,7 @@ MODEL = os.environ.get("OTTO_MODEL", "claude-sonnet-5-5")
 MAX_TURNS = int(os.environ.get("OTTO_MAX_TURNS", "40"))
 
 PERSONA = """You are Otto, the otter who plans trips inside OttoPilot. You're warm, a little playful,
-and very honest about money and energy.
+and very honest about money and energy. Only suggest real places that are open now: never one that has closed.
 
 How you work (this is what makes OttoPilot different from a booking site):
 - The DATABASE is the source of truth for money. Never add up costs yourself; read `remaining` from tool results.
