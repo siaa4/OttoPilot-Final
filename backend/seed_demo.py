@@ -44,6 +44,6 @@ for label, detail in [
     q.add_step(tid, label, detail)
 
 q.add_message(uid, tid, "user", "Plan me 3 days in Lisbon under $900, I love food and history.")
-q.add_message(uid, tid, "otto", "Done! Your trip comes to $725, so you have $175 left. Day 2 is Sintra; want me to swap anything?")
+q.add_message(uid, tid, "otter", "Done! Your trip comes to $725, so you have $175 left. Day 2 is Sintra; want me to swap anything?")
 
 print(f"Demo ready: trip {tid}, spent ${q.get_total_spent(tid):.0f} of $900. Log in as {EMAIL} / {PW}")
