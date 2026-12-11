@@ -55,7 +55,11 @@ def lookup(name, city):
         return None
     p = d.get("place_results") or (d.get("local_results") or [None])[0]
     if not p:
-        return None
+        with _lock:  # Maps answered but has no such place: remember that, so we don't pay to ask again
+            _cache[key] = {}
+            with open(_FILE, "w") as f:
+                json.dump(_cache, f)
+        return {}
     pid = p.get("place_id")
     title = p.get("title") or name
     maps = (f"https://www.google.com/maps/search/?api=1&query={quote(title)}&query_place_id={pid}" if pid
