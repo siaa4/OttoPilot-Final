@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import PlaceDetail from './PlaceDetail'
 
 export const DAY_COLORS = ['#ff5a36', '#2563eb', '#16a34a', '#9333ea', '#d97706', '#0891b2', '#db2777']
 
@@ -10,6 +11,7 @@ function TripMap({ itin }) {
   const map = useRef(null)
   const layer = useRef(null)
   const [day, setDay] = useState(0) // 0 = all days
+  const [open, setOpen] = useState(null) // the stop whose pin was clicked
 
   useEffect(() => {
     map.current = L.map(el.current, { scrollWheelZoom: false, zoomControl: true })
@@ -31,8 +33,12 @@ function TripMap({ itin }) {
       stops.forEach((i, n) => {
         const icon = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14],
           html: `<div class="map-pin" style="background:${color}">${n + 1}</div>` })
-        L.marker([i.lat, i.lng], { icon })
-          .bindPopup(`<b>${i.item_name}</b><br>Day ${d.day_number} · ${i.time_of_day || i.item_type} · $${Number(i.cost).toFixed(0)}`)
+        // Clicking a numbered pin zooms straight to it and opens that place.
+        L.marker([i.lat, i.lng], { icon, title: i.item_name })
+          .on('click', () => {
+            map.current.flyTo([i.lat, i.lng], 17, { duration: 0.6 })
+            setOpen(i)
+          })
           .addTo(g)
         pts.push([i.lat, i.lng])
       })
@@ -57,6 +63,8 @@ function TripMap({ itin }) {
         ))}
       </div>
       <div ref={el} className="tv-map-canvas" />
+      {open && <PlaceDetail onClose={() => setOpen(null)} city={itin.trip?.city || ''}
+        place={{ ...open, name: open.item_name, area: open.address }} />}
       {missing > 0 && <p className="pl-muted">{missing} stop{missing > 1 ? 's' : ''} couldn't be placed on the map.</p>}
     </div>
   )
