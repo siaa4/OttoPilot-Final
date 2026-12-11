@@ -43,8 +43,15 @@ export default function GateGlobe() {
     g.current.pointOfView({ lat: 20, lng: -20, altitude: 2.1 }, 0)
     const on = () => setSize({ w: window.innerWidth, h: window.innerHeight })
     window.addEventListener('resize', on)
+    // Spin toward the cursor: right of center turns it right, left turns it left, faster near the edges.
+    // (OrbitControls counts positive speed as spinning the other way, hence the minus.)
+    const follow = (e) => {
+      const x = e.clientX / window.innerWidth - 0.5 // -0.5 … 0.5
+      c.autoRotateSpeed = Math.abs(x) < 0.05 ? 0.6 : -x * 6
+    }
+    window.addEventListener('mousemove', follow)
     const t = setInterval(() => setArcs(randomArcs(22)), 9000) // new routes every few seconds
-    return () => { window.removeEventListener('resize', on); clearInterval(t) }
+    return () => { window.removeEventListener('resize', on); window.removeEventListener('mousemove', follow); clearInterval(t) }
   }, [])
 
   return (
