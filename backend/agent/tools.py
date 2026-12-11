@@ -188,7 +188,10 @@ def _show_options(trip_id, kind, options, day_number=None, prompt=""):
     else:
         opts = [{"id": str(n), "name": str(o.get("name", ""))[:80], "price": float(o.get("price", 0)),
                  "description": str(o.get("description", ""))[:160], "area": str(o.get("area", ""))[:40]}
-                for n, o in enumerate(options[:4]) if isinstance(o, dict) and o.get("name")]
+                for n, o in enumerate(options[:6 if kind == "hotel" else 4]) if isinstance(o, dict) and o.get("name")]
+        left = _money(trip_id)["remaining"]
+        if kind == "hotel" and left > 0:  # only stays that fit what's left (keep the cheapest if none do)
+            opts = [o for o in opts if o["price"] <= left] or sorted(opts, key=lambda o: o["price"])[:1]
     if not opts:
         return {"error": "no options to show"}
     st["pending"] = {"kind": kind, "leg": leg, "day_number": day_number, "prompt": prompt[:160], "options": opts}
