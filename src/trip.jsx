@@ -87,8 +87,14 @@ export function TripProvider({ children }) {
     } catch { /* no history yet */ }
   }
 
+  // Delete a trip for good; if it's the one open, close it too.
+  async function deleteTrip(tripId) {
+    await api(`/agent/trips/${tripId}/delete`, {})
+    if (trip?.trip_id === tripId) { setTrip(null); setItin(null); setChat([]) }
+  }
+
   return (
-    <TripCtx.Provider value={{ trip, itin, setItin, chat, setChat, createTrip, ask, thinking, user, setUser, openTrip }}>
+    <TripCtx.Provider value={{ trip, itin, setItin, chat, setChat, createTrip, ask, thinking, user, setUser, openTrip, deleteTrip }}>
       {children}
     </TripCtx.Provider>
   )

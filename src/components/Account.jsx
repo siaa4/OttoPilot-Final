@@ -8,7 +8,7 @@ const fmt = (s) => s ? new Date(s + 'T00:00').toLocaleDateString(undefined, { mo
 
 // Nav button (signed in only): the traveler's name, saved trips and log out once signed in.
 export default function Account({ goChat, onLogout }) {
-  const { user, setUser, openTrip, trip } = useTrip()
+  const { user, setUser, openTrip, trip, deleteTrip } = useTrip()
   const [open, setOpen] = useState(false)
   const [trips, setTrips] = useState([])
 
@@ -19,7 +19,7 @@ export default function Account({ goChat, onLogout }) {
   if (!user) return null // guests sign up / log in on the welcome screen
 
   const remove = async (id) => {
-    await api(`/agent/trips/${id}/delete`, {})
+    await deleteTrip(id)
     setTrips((t) => t.filter((x) => x.trip_id !== id))
   }
 
