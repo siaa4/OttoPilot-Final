@@ -50,9 +50,11 @@ function Ideas({ trip, days, onBuilt, setBusy }) {
           {dayNums.filter((n, k) => k < step).map((n, k) => (
             <section key={n} className="ideas-day">
               <h4>Day {n} <span>{dayDate(n)}</span>{n === 1 && <small>arrival day</small>}{n === days && n > 1 && <small>departure day</small>}
-                <em className={pickedOn(n) ? 'on' : ''}>{pickedOn(n) ? `${pickedOn(n)} picked` : 'pick some'}</em></h4>
+                <em className={pickedOn(n) ? 'on' : ''}>{pickedOn(n) ? `${pickedOn(n)} picked` : 'pick some'}</em>
+                {k < step - 1 && <button className="ideas-edit" onClick={() => setStep(k + 1)}>Change</button>}</h4>
               <div className="ideas-grid">
-                {(ideas || []).filter((i) => (i.day || 1) === n).map((i) => (
+                {k < step - 1 && !pickedOn(n) && <p className="ideas-none">Nothing picked: Otto keeps Day {n} light.</p>}
+                {(ideas || []).filter((i) => (i.day || 1) === n && (k === step - 1 || picked.includes(i.id))).map((i) => (
                   <div key={i.id} role="button" tabIndex={0} className={'idea' + (picked.includes(i.id) ? ' on' : '')}
                     onClick={() => setOpen(i)} onKeyDown={(e) => e.key === 'Enter' && setOpen(i)}>
                     <div className="idea-photo" style={i.image ? { backgroundImage: `url("${i.image}")` } : undefined}>

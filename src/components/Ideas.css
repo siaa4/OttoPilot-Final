@@ -33,3 +33,7 @@
 .ideas-day h4 em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); }
 .ideas-day h4 em.on { color: var(--accent); }
 .ideas-day .ideas-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+
+.ideas-none { margin: 0; color: var(--muted); font-size: 13px; }
+.ideas-edit { margin-left: 8px; font: inherit; font-size: 12px; font-weight: 800; color: var(--accent); background: none;
+  border: 0; cursor: pointer; text-decoration: underline; }
