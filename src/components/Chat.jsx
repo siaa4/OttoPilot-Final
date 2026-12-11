@@ -5,6 +5,7 @@ import Listings, { FlightTicket } from './Listings'
 import TripList from './TripList'
 import Ideas from './Ideas'
 import Share from './Share'
+import AgentBrain from './AgentBrain'
 import PlaceInput from './PlaceInput'
 import DateInput from './DateInput'
 import { loadAirports, searchAirports } from '../airports'
@@ -127,8 +128,28 @@ function StayChooser({ onChoose, busy }) {
   )
 }
 
+// Otto settings (gear at the top of the chat). Reasoning stays hidden unless the traveler wants to see it.
+function OttoSettings() {
+  const { showBrain, setShowBrain } = useTrip()
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="otto-set">
+      <button className="otto-set-btn" onClick={() => setOpen(!open)} aria-expanded={open} title="Otto settings">⚙</button>
+      {open && (
+        <div className="otto-set-menu">
+          <p className="otto-set-title">Otto settings</p>
+          <label className="otto-set-row">
+            <span><b>Show how Otto is thinking</b><small>See each step Otto takes: searches, budget checks, why it chose things.</small></span>
+            <input type="checkbox" checked={showBrain} onChange={(e) => setShowBrain(e.target.checked)} />
+          </label>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Chat({ goPlan, goTrip, place, onClose }) {
-  const { trip, itin, setItin, setChat, chat: msgs, ask, thinking: busy, user } = useTrip()
+  const { trip, itin, setItin, setChat, chat: msgs, ask, thinking: busy, user, showBrain } = useTrip()
   const [picking, setPicking] = useState(false)
   const [input, setInput] = useState('')
   const endRef = useRef(null)
@@ -206,7 +227,14 @@ function Chat({ goPlan, goTrip, place, onClose }) {
       </aside>
 
       <section className="convo">
+        <OttoSettings />
         <TripSoFar itin={itin} />
+        {showBrain && trip && (
+          <details className="brain-panel" open>
+            <summary>🧠 How Otto is thinking</summary>
+            <AgentBrain tripId={trip.trip_id} />
+          </details>
+        )}
         {onClose && <button className="close" onClick={onClose} aria-label="Close">✕</button>}
         <div className="stream">
           {msgs.length === 0 && !(trip && busy) ? (

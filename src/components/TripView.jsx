@@ -11,11 +11,11 @@ const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFract
 const fmtDate = (iso) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '')
 const WX = { clear: '☀️', 'mostly clear': '🌤', 'partly cloudy': '⛅', cloudy: '☁️', fog: '🌫', drizzle: '🌦', rain: '🌧',
   'heavy rain': '🌧', showers: '🌦', 'heavy showers': '🌧', snow: '🌨', 'heavy snow': '❄️', thunderstorm: '⛈' }
-const TABS = [['itinerary', 'Itinerary'], ['map', 'Map'], ['budget', 'Budget'], ['brain', 'Agent brain']]
+const TABS = [['itinerary', 'Itinerary'], ['map', 'Map'], ['budget', 'Budget'], ['brain', 'Agent brain']] // brain only when turned on in Otto settings
 
 // Everything about one trip in one place: plan, map, money, and how Otto built it.
 function TripView({ goChat, goPlan }) {
-  const { trip, itin, setItin, setChat } = useTrip()
+  const { trip, itin, setItin, setChat, showBrain } = useTrip()
   const [tab, setTab] = useState('itinerary')
   const [busy, setBusy] = useState(0)
   const [err, setErr] = useState('')
@@ -92,7 +92,7 @@ function TripView({ goChat, goPlan }) {
       )}
 
       <nav className="tv-tabs no-print">
-        {TABS.map(([id, label]) => (
+        {TABS.filter(([id]) => id !== 'brain' || showBrain).map(([id, label]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
         ))}
       </nav>
@@ -113,7 +113,7 @@ function TripView({ goChat, goPlan }) {
           {tab === 'budget' && <section className="tv-panel"><BudgetView itin={itin} /></section>}
         </>
       )}
-      {tab === 'brain' && <section className="tv-panel"><AgentBrain tripId={trip.trip_id} /></section>}
+      {tab === 'brain' && showBrain && <section className="tv-panel"><AgentBrain tripId={trip.trip_id} /></section>}
     </main>
   )
 }

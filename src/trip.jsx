@@ -40,6 +40,9 @@ export function TripProvider({ children }) {
     if (trip && !itin) api(`/agent/trips/${trip.trip_id}/itinerary`).then(setItin).catch(() => setTrip(null))
   }, [trip?.trip_id])
   const [thinking, setThinking] = useState(false) // Otto is writing a reply
+  // Otto settings: the reasoning panel ("agent brain") is hidden unless the traveler turns it on.
+  const [showBrain, setShowBrainRaw] = useState(() => localStorage.getItem('otto.showBrain') === '1')
+  const setShowBrain = (v) => { setShowBrainRaw(v); localStorage.setItem('otto.showBrain', v ? '1' : '0') }
 
   async function createTrip(details, { kickoff = false } = {}) {
     const t = await api('/agent/trips', { ...details, user_id: user?.user_id })
@@ -94,7 +97,7 @@ export function TripProvider({ children }) {
   }
 
   return (
-    <TripCtx.Provider value={{ trip, itin, setItin, chat, setChat, createTrip, ask, thinking, user, setUser, openTrip, deleteTrip }}>
+    <TripCtx.Provider value={{ trip, itin, setItin, chat, setChat, createTrip, ask, thinking, user, setUser, openTrip, deleteTrip, showBrain, setShowBrain }}>
       {children}
     </TripCtx.Provider>
   )
