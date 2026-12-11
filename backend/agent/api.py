@@ -261,6 +261,9 @@ def plan_from_picks(trip_id: int, body: PicksReq):
     t = q.get_trip(trip_id)
     out = loop.plan_with_picks(trip_id, picks)
     q.add_message(t["user_id"], trip_id, "otter", out["reply"])
+    # They already went through the days and chose what they wanted, so don't make them accept it all again:
+    # the built plan starts accepted and confirmed. They can still swap any stop.
+    confirm(trip_id)
     return {**out, "itinerary": itinerary_view(trip_id)}
 
 
