@@ -143,14 +143,16 @@ def plan_trip(trip_id, pace="balanced", client=None) -> dict:
 def plan_with_picks(trip_id, picks, client=None) -> dict:
     """Build the days around the activities the traveler chose (from the ideas list)."""
     q.add_step(trip_id, "Building your days", f"{len(picks)} picks to fit in, plus meals.")
-    lines = "\n".join(f"- {p['name']} ({p['category']}, {p['area']}, {p['time_of_day']}, about {p['hours']}h, ${p['cost']:.0f})"
-                      for p in picks)
+    lines = "\n".join(f"- Day {p.get('day', '?')}: {p['name']} [{p.get('kind', 'activity')}] ({p['category']}, {p['area']}, {p['time_of_day']}, "
+                      f"about {p['hours']}h, ${p['cost']:.0f})" for p in sorted(picks, key=lambda p: p.get("day", 0)))
     return run(trip_id, (
-        "The traveler picked these activities. Build the whole itinerary around EXACTLY these (don't add other "
-        "activities unless a day would be empty):\n" + lines + "\n"
-        "1. get_trip_overview. 2. Put each pick on the best day and time (cluster by neighborhood, respect energy caps "
-        "and the flight days, day trips get their own day). 3. Add a breakfast/lunch/dinner spot near each day's plans "
-        "that fits their food picks. 4. Keep the stay that's already booked; don't add another. "
+        "The traveler picked these things to do and places to eat. Build the whole itinerary around EXACTLY these "
+        "(add a pick with item_type 'restaurant' if it's a food spot, else 'activity'; don't add other activities "
+        "unless a day would be empty):\n" + lines + "\n"
+        "1. get_trip_overview. 2. Put each pick on the day it's listed for, at its time of day (only move one if it "
+        "truly can't fit that day's energy cap or flight times, and say so). 3. Only on days with no food pick, add one "
+        "meal spot near that day's plans that fits their food picks. 4. Never add a hotel or place to stay: it's "
+        "already booked. "
         "5. Finish with get_remaining_budget and a short plain-text summary (no markdown)."), client=client)
 
 

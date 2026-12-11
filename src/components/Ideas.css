@@ -25,3 +25,11 @@
 .ideas-bar span { font-weight: 700; }
 .idea-check { border: 0; cursor: pointer; }
 .idea-more { font-size: 12px; font-weight: 700; color: var(--accent); margin-top: 2px; }
+
+.ideas-day { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.ideas-day h4 { margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 18px; }
+.ideas-day h4 span { font-size: 14px; color: var(--muted); font-weight: 600; }
+.ideas-day h4 small { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.ideas-day h4 em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); }
+.ideas-day h4 em.on { color: var(--accent); }
+.ideas-day .ideas-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }

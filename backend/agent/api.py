@@ -242,6 +242,20 @@ def plan_from_picks(trip_id: int, body: PicksReq):
     return {**out, "itinerary": itinerary_view(trip_id)}
 
 
+@router.get("/trips/{trip_id}/calendar.ics")
+def trip_calendar(trip_id: int):
+    """Every flight, the stay and each day's plans as a calendar file (import into Google Calendar)."""
+    from fastapi.responses import Response
+    from agent import pdf
+    st = state.load(trip_id)
+    it = itinerary.build(trip_id, pace=st["pace"], shape=st["shape"], day_overrides=state.overrides(st))
+    if not it:
+        raise HTTPException(404, "trip not found")
+    name = f"OttoPilot-{it['trip']['city']}.ics".replace(" ", "-")
+    return Response(pdf.ics(it), media_type="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
 @router.get("/trips/{trip_id}/share")
 def share_text(trip_id: int):
     """The itinerary as plain text, for texting or emailing."""

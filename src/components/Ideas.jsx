@@ -9,7 +9,6 @@ const money = (n) => (n ? `$${Math.round(n)}` : 'Free')
 function Ideas({ trip, days, onBuilt, setBusy }) {
   const [ideas, setIdeas] = useState(null)
   const [picked, setPicked] = useState([])
-  const [cat, setCat] = useState('All')
   const [err, setErr] = useState('')
   const [building, setBuilding] = useState(false)
   const [open, setOpen] = useState(null)
@@ -21,9 +20,10 @@ function Ideas({ trip, days, onBuilt, setBusy }) {
   useEffect(() => { load() }, [trip.trip_id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
-  const cats = ['All', ...new Set((ideas || []).map((i) => i.category))]
-  const shown = (ideas || []).filter((i) => cat === 'All' || i.category === cat)
-  const suggest = Math.max(days * 2, 3)
+  const dayNums = [...new Set((ideas || []).map((i) => i.day || 1))].sort((a, b) => a - b)
+  const dayDate = (n) => new Date(new Date(trip.start + 'T00:00').getTime() + (n - 1) * 864e5)
+    .toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  const pickedOn = (n) => (ideas || []).filter((i) => (i.day || 1) === n && picked.includes(i.id)).length
 
   async function build() {
     setBuilding(true); setBusy(true); setErr('')
@@ -35,8 +35,8 @@ function Ideas({ trip, days, onBuilt, setBusy }) {
     <div className="ideas">
       <div className="ideas-head">
         <div>
-          <h3>Top things to do in {trip.city}</h3>
-          <p>Pick what sounds fun. About {suggest} works well for {days} day{days > 1 ? 's' : ''}; Otto fits them into your days and adds meals.</p>
+          <h3>Plan your days in {trip.city}</h3>
+          <p>Each day has its own options. Pick 1–3 per day that sound fun; Otto builds that day around them and adds meals.</p>
         </div>
         {ideas && <button className="ideas-more" onClick={() => load(true)}>↻ New ideas</button>}
       </div>
@@ -46,29 +46,32 @@ function Ideas({ trip, days, onBuilt, setBusy }) {
         picked={picked.includes(open.id)} onToggle={() => toggle(open.id)} />}
       {ideas && (
         <>
-          <div className="ideas-cats">
-            {cats.map((c) => <button key={c} className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}
-          </div>
-          <div className="ideas-grid">
-            {shown.map((i) => (
-              <div key={i.id} role="button" tabIndex={0} className={'idea' + (picked.includes(i.id) ? ' on' : '')}
-                onClick={() => setOpen(i)} onKeyDown={(e) => e.key === 'Enter' && setOpen(i)}>
-                <div className="idea-photo" style={i.image ? { backgroundImage: `url("${i.image}")` } : undefined}>
-                  <button className="idea-check" aria-pressed={picked.includes(i.id)} aria-label={picked.includes(i.id) ? 'Remove' : 'Pick'}
-                    onClick={(e) => { e.stopPropagation(); toggle(i.id) }}>{picked.includes(i.id) ? '✓' : '+'}</button>
-                  <em>{i.category}</em>
-                </div>
-                <div className="idea-body">
-                  <b>{i.name}</b>
-                  <p>{i.description}</p>
-                  <small>{i.area} · {i.time_of_day} · ~{i.hours}h · {money(i.cost)}</small>
-                  <span className="idea-more">Tap for details</span>
-                </div>
+          {dayNums.map((n) => (
+            <section key={n} className="ideas-day">
+              <h4>Day {n} <span>{dayDate(n)}</span>{n === 1 && <small>arrival day</small>}{n === days && n > 1 && <small>departure day</small>}
+                <em className={pickedOn(n) ? 'on' : ''}>{pickedOn(n) ? `${pickedOn(n)} picked` : 'pick some'}</em></h4>
+              <div className="ideas-grid">
+                {(ideas || []).filter((i) => (i.day || 1) === n).map((i) => (
+                  <div key={i.id} role="button" tabIndex={0} className={'idea' + (picked.includes(i.id) ? ' on' : '')}
+                    onClick={() => setOpen(i)} onKeyDown={(e) => e.key === 'Enter' && setOpen(i)}>
+                    <div className="idea-photo" style={i.image ? { backgroundImage: `url("${i.image}")` } : undefined}>
+                      <button className="idea-check" aria-pressed={picked.includes(i.id)} aria-label={picked.includes(i.id) ? 'Remove' : 'Pick'}
+                        onClick={(e) => { e.stopPropagation(); toggle(i.id) }}>{picked.includes(i.id) ? '✓' : '+'}</button>
+                      <em>{i.category}</em>
+                    </div>
+                    <div className="idea-body">
+                      <b>{i.name}</b>
+                      <p>{i.description}</p>
+                      <small>{i.area} · {i.time_of_day} · ~{i.hours}h · {money(i.cost)}</small>
+                      <span className="idea-more">Tap for details</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </section>
+          ))}
           <div className="ideas-bar">
-            <span>{picked.length} picked</span>
+            <span>{picked.length} picked across {dayNums.filter((n) => pickedOn(n)).length} of {dayNums.length} days</span>
             <button className="btn btn-accent" disabled={!picked.length || building} onClick={build}>
               {building ? 'Otto is building your days…' : `Build my itinerary →`}
             </button>

@@ -1,33 +1,22 @@
-import { useState } from 'react'
-import { api } from '../trip'
 import './Share.css'
 
-// Send the finished itinerary: text message, email, PDF, or copy.
+// Save the finished itinerary: as a PDF, or into Google Calendar (every flight, the stay and each day's plans).
 function Share({ trip }) {
-  const [msg, setMsg] = useState('')
-  const get = () => api(`/agent/trips/${trip.trip_id}/share`)
-
-  async function sms() {
-    const { text } = await get()
-    window.location.href = `sms:?&body=${encodeURIComponent(text)}` // opens Messages with the itinerary filled in
+  function calendar() {
+    // Download the trip's calendar file, then open Google Calendar's import page to add it.
+    const a = document.createElement('a')
+    a.href = `/agent/trips/${trip.trip_id}/calendar.ics`
+    a.download = ''
+    a.click()
+    setTimeout(() => window.open('https://calendar.google.com/calendar/r/settings/export', '_blank', 'noopener'), 400)
   }
-  async function email() {
-    const { subject, text } = await get()
-    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`
-  }
-  async function copy() {
-    const { text } = await get()
-    await navigator.clipboard.writeText(text)
-    setMsg('Copied!'); setTimeout(() => setMsg(''), 1800)
-  }
-
   return (
     <div className="share">
-      <span className="share-label">Send your itinerary</span>
-      <button className="share-btn" onClick={sms}>💬 Text</button>
-      <button className="share-btn" onClick={email}>✉️ Email</button>
+      <span className="share-label">Save your itinerary</span>
       <a className="share-btn" href={`/agent/trips/${trip.trip_id}/pdf`} target="_blank" rel="noreferrer">📄 PDF</a>
-      <button className="share-btn" onClick={copy}>{msg || '📋 Copy'}</button>
+      <button className="share-btn" onClick={calendar} title="Downloads your trip, then opens Google Calendar's Import page: choose the file and click Import">
+        📅 Google Calendar
+      </button>
     </div>
   )
 }

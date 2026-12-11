@@ -9,11 +9,15 @@ import re
 from agent import images, state
 from agent.db import q
 
-PROMPT = """List the {n} best things to do in {city}, {country} for this traveler, as a JSON array only (no prose,
-no markdown). They're there {days} days ({start} to {end}). What they told us: {vibe}.
-Mix famous must-sees with hidden gems; favor what they like; vary neighborhoods and cost; include a couple of day trips
-if the stay is long. Use real, named places that exist.
-Each item: {{"name": str (just the place/experience name), "description": str (one plain sentence, no asterisks),
+PROMPT = """Give {per} options for EACH day of this trip to {city}, {country}, as a JSON array only (no prose, no markdown):
+about {acts} things to do and {eats} places to eat per day. No hotels or places to stay (that's already booked).
+The trip is {days} days ({start} to {end}); plan days 1 to {days}. What the traveler told us: {vibe}.
+For each day, options should work together geographically (nearby neighborhoods) and fit that day: Day 1 is the
+arrival day and Day {days} the departure day, so keep those lighter. Favor what they like; mix must-sees with hidden
+gems; a long trip can have a day trip as an option. Food spots must match their food picks and treat any diet
+(vegetarian, vegan, halal, gluten-free) or allergy in their notes as a hard rule. Don't repeat a place across days.
+Use real, named places.
+Each item: {{"day": number, "kind": "activity" or "restaurant", "name": str (just the place/experience name), "description": str (one plain sentence),
 "category": one of "Sights","Museums","Outdoors","Food & drink","Nightlife","Music","Day trip","Shopping","Tours",
 "area": str (neighborhood), "time_of_day": one of "morning","afternoon","evening","night",
 "hours": number, "cost": number (USD per person, 0 if free),
@@ -30,18 +34,24 @@ def _parse(text):
 def generate(trip_id, client):
     t = q.get_trip(trip_id)
     days = t.get("num_days") or 3
-    n = max(6, min(5 * days, 20))
-    msg = PROMPT.format(n=n, city=t["city"], country=t.get("country") or "", days=days, start=t["start_date"],
+    per = 5 if days <= 7 else 4 if days <= 10 else 3  # keep long trips browsable (and the reply a sane size)
+    eats = 2
+    n = per * days
+    msg = PROMPT.format(per=per, acts=per - eats, eats=eats, city=t["city"], country=t.get("country") or "", days=days, start=t["start_date"],
                         end=t["end_date"], vibe=t.get("vibe") or "no preferences given")
     out = client.messages.create(system="You are a precise travel researcher. Reply with JSON only.",
-                                 messages=[{"role": "user", "content": msg}], max_tokens=4000)
+                                 messages=[{"role": "user", "content": msg}], max_tokens=12000)
     text = "".join(getattr(b, "text", "") for b in out.content)
     raw = _parse(text)
     ideas = []
     for i, x in enumerate(raw[:n]):
         if not isinstance(x, dict) or not x.get("name"):
             continue
-        ideas.append({"id": f"I{i + 1}", "name": str(x["name"])[:80], "description": str(x.get("description", ""))[:200].replace("*", ""),
+        day = int(x.get("day") or 1)
+        if not 1 <= day <= days:
+            continue
+        kind = "restaurant" if x.get("kind") == "restaurant" or x.get("category") == "Food & drink" else "activity"
+        ideas.append({"id": f"I{i + 1}", "day": day, "kind": kind, "name": str(x["name"])[:80], "description": str(x.get("description", ""))[:200].replace("*", ""),
                       "category": str(x.get("category", "Sights")), "area": str(x.get("area", ""))[:40],
                       "time_of_day": x.get("time_of_day") if x.get("time_of_day") in ("morning", "afternoon", "evening", "night") else "afternoon",
                       "hours": float(x.get("hours") or 2), "cost": float(x.get("cost") or 0),

@@ -4,18 +4,17 @@ import { api, useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import TripMap from './TripMap'
 import BudgetView from './BudgetView'
-import AgentBrain from './AgentBrain'
 import './TripView.css'
 
 const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`
 const fmtDate = (iso) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '')
 const WX = { clear: '☀️', 'mostly clear': '🌤', 'partly cloudy': '⛅', cloudy: '☁️', fog: '🌫', drizzle: '🌦', rain: '🌧',
   'heavy rain': '🌧', showers: '🌦', 'heavy showers': '🌧', snow: '🌨', 'heavy snow': '❄️', thunderstorm: '⛈' }
-const TABS = [['itinerary', 'Itinerary'], ['map', 'Map'], ['budget', 'Budget'], ['brain', 'Agent brain']] // brain only when turned on in Otto settings
+const TABS = [['itinerary', 'Itinerary'], ['map', 'Map'], ['budget', 'Budget']]
 
 // Everything about one trip in one place: plan, map, money, and how Otto built it.
 function TripView({ goChat, goPlan }) {
-  const { trip, itin, setItin, setChat, showBrain } = useTrip()
+  const { trip, itin, setItin, setChat } = useTrip()
   const [tab, setTab] = useState('itinerary')
   const [busy, setBusy] = useState(0)
   const [err, setErr] = useState('')
@@ -92,13 +91,13 @@ function TripView({ goChat, goPlan }) {
       )}
 
       <nav className="tv-tabs no-print">
-        {TABS.filter(([id]) => id !== 'brain' || showBrain).map(([id, label]) => (
+        {TABS.map(([id, label]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
         ))}
       </nav>
       {err && <p className="tv-err">{err}</p>}
 
-      {!days.some((d) => d.items.some((i) => i.item_type !== 'flight')) && tab !== 'brain' ? (
+      {!days.some((d) => d.items.some((i) => i.item_type !== 'flight')) ? (
         <div className="tv-blank">
           <p>Otto hasn't filled in the days yet.</p>
           <button className="btn btn-accent" onClick={goChat}>Finish planning with Otto →</button>
@@ -113,14 +112,13 @@ function TripView({ goChat, goPlan }) {
           {tab === 'budget' && <section className="tv-panel"><BudgetView itin={itin} /></section>}
         </>
       )}
-      {tab === 'brain' && showBrain && <section className="tv-panel"><AgentBrain tripId={trip.trip_id} /></section>}
     </main>
   )
 }
 
 function DayBlock({ d, busy, disabled, onReplan }) {
   const [req, setReq] = useState('')
-  const items = d.items.filter((i) => i.item_type !== 'flight')
+  const items = d.items.filter((i) => i.item_type !== 'flight' && i.item_type !== 'hotel') // stay shown up top
   return (
     <article className="tv-day">
       <aside>

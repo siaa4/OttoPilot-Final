@@ -83,16 +83,3 @@
 .sofar .ticket-end b { font-size: 18px !important; }
 .sofar .ticket-note, .sofar .ticket-date { font-size: 12px !important; }
 
-/* Otto settings gear + optional reasoning panel */
-.convo { position: relative; }
-.otto-set { position: absolute; top: 10px; right: 14px; z-index: 8; }
-.otto-set-btn { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); font-size: 17px; cursor: pointer; }
-.otto-set-btn:hover { border-color: var(--ink); }
-.otto-set-menu { position: absolute; right: 0; top: 44px; width: 300px; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.3); }
-.otto-set-title { margin: 0 0 10px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.otto-set-row { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
-.otto-set-row span { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
-.otto-set-row small { color: var(--muted); font-size: 12px; line-height: 1.4; }
-.otto-set-row input { width: 20px; height: 20px; accent-color: var(--accent); margin-top: 2px; }
-.brain-panel { margin: 0 20px; border-bottom: 1px solid var(--line); max-height: 260px; overflow: auto; padding: 8px 0 12px; }
-.brain-panel summary { cursor: pointer; font-weight: 800; font-size: 14px; padding: 4px 0 8px; }

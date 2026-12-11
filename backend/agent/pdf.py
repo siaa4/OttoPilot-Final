@@ -103,10 +103,25 @@ def build(it):
                 pdf.cell(0, 5, _t(f["description"]), new_x="LMARGIN", new_y="NEXT")
             pdf.ln(2)
 
+    # ---- stay ----
+    stay = next((i for d in it["days"] for i in d["items"] if i["item_type"] == "hotel"), None)
+    if stay:
+        _heading(pdf, "Where you're staying")
+        pdf.set_font("Helvetica", "B", 11)
+        pdf.set_text_color(*INK)
+        pdf.cell(W * 0.7, 6, _t(stay["item_name"]))
+        pdf.cell(W * 0.3, 6, _money(stay["cost"]), align="R", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 9.5)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(0, 5, _t("  |  ".join(x for x in (stay.get("description"), stay.get("address")) if x)), new_x="LMARGIN", new_y="NEXT")
+        if stay.get("link"):
+            pdf.set_text_color(*ACCENT)
+            pdf.cell(0, 5, "Open listing", link=stay["link"], new_x="LMARGIN", new_y="NEXT")
+
     # ---- day by day ----
     start = datetime.fromisoformat(str(t["start_date"])[:10])
     for d in it["days"]:
-        items = [i for i in d["items"] if i["item_type"] != "flight"]
+        items = [i for i in d["items"] if i["item_type"] not in ("flight", "hotel")]  # the stay has its own section
         day_date = datetime.fromordinal(start.toordinal() + d["day_number"] - 1).strftime("%A, %b %-d")
         _heading(pdf, f"Day {d['day_number']}  -  {day_date}", right=f"{_money(d['spent'])}  |  {d.get('feel', '')}")
         if not items:
@@ -163,6 +178,8 @@ def text(it):
         day = datetime.fromordinal(start.toordinal() + d["day_number"] - 1).strftime("%a %b %-d")
         out.append(f"Day {d['day_number']} ({day})")
         for i in d["items"]:
+            if i["item_type"] == "hotel":
+                continue
             if i["item_type"] == "flight":
                 out.append(f"  Flight: {i['item_name'].replace(' (there)', '').replace(' (back)', '')}, {_when(i.get('departure_time'))}")
             else:
@@ -171,3 +188,49 @@ def text(it):
         out.append("")
     out.append("Planned with Otto on OttoPilot")
     return "\n".join(out)
+
+
+SLOT_HOURS = {"morning": (9, 12), "afternoon": (13, 17), "evening": (18, 21), "night": (21, 23)}
+
+
+def ics(it):
+    """The trip as a calendar file (.ics) Google Calendar, Apple Calendar or Outlook can import."""
+    from datetime import timedelta
+    t = it["trip"]
+    start = datetime.fromisoformat(str(t["start_date"])[:10])
+    stamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    esc = lambda x: str(x or "").replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
+    fmt = lambda d: d.strftime("%Y%m%dT%H%M00")
+    ev = []
+
+    def add(uid, summary, begin, end, desc="", where="", allday=False):
+        lines = ["BEGIN:VEVENT", f"UID:otto-{t['trip_id']}-{uid}@ottopilot", f"DTSTAMP:{stamp}",
+                 (f"DTSTART;VALUE=DATE:{begin:%Y%m%d}" if allday else f"DTSTART:{fmt(begin)}"),
+                 (f"DTEND;VALUE=DATE:{end:%Y%m%d}" if allday else f"DTEND:{fmt(end)}"),
+                 f"SUMMARY:{esc(summary)}"]
+        if desc:
+            lines.append(f"DESCRIPTION:{esc(desc)}")
+        if where:
+            lines.append(f"LOCATION:{esc(where)}")
+        ev.append("\r\n".join(lines + ["END:VEVENT"]))
+
+    for d in it["days"]:
+        day = start + timedelta(days=d["day_number"] - 1)
+        for i in d["items"]:
+            if i["item_type"] == "flight":
+                try:
+                    b = datetime.fromisoformat(str(i["departure_time"]))
+                    e = datetime.fromisoformat(str(i.get("arrival_time") or i["departure_time"])) if i.get("arrival_time") else b + timedelta(hours=2)
+                except ValueError:
+                    continue
+                add(i["item_id"], f"✈ {i['item_name']}", b, max(e, b + timedelta(minutes=30)), i.get("description", ""))
+            elif i["item_type"] == "hotel":
+                end = start + timedelta(days=len(it["days"]))
+                add(i["item_id"], f"🛏 Stay: {i['item_name']}", day, end, i.get("description", ""), i.get("address", ""), allday=True)
+            else:
+                h0, h1 = SLOT_HOURS.get(i.get("time_of_day"), (12, 14))
+                add(i["item_id"], i["item_name"], day.replace(hour=h0), day.replace(hour=h1),
+                    (i.get("description") or "") + (f"\n{i['link']}" if i.get("link") else ""), i.get("address", ""))
+    cal = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OttoPilot//Trip//EN", "CALSCALE:GREGORIAN",
+           f"X-WR-CALNAME:{esc(t['city'] + ' trip')}"] + ev + ["END:VCALENDAR"]
+    return "\r\n".join(cal) + "\r\n"

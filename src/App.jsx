@@ -23,7 +23,7 @@ function Nav({ view, setView, onLogout }) {
         <button className={view === 'plan' ? 'on' : ''} onClick={() => setView('plan')}>Plan</button>
         <button className={view === 'trip' ? 'on' : ''} onClick={() => setView('trip')}>My trip</button>
         <button className={view === 'stays' ? 'on' : ''} onClick={() => setView('stays')}>Stays</button>
-        <button className={view === 'chat' ? 'on' : ''} onClick={() => setView('chat')}>Ask Otto</button>
+        {view !== 'chat' && <button onClick={() => setView('chat')}>Ask Otto</button>}
       </nav>
       <Account goChat={() => setView('chat')} onLogout={onLogout} />
     </header>
