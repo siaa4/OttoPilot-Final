@@ -76,7 +76,9 @@ def _get_trip_overview(trip_id):
 
 def _search_flights(trip_id, max_price=None):
     t = q.get_trip(trip_id)
-    opts = flights.search_flights(t["departing_from"], t["city"], t["start_date"], t["end_date"], max_price)
+    left = _money(trip_id).get("remaining") or float(t.get("budget") or 0)
+    cap = min(max_price, left) if max_price and left else (max_price or left or None)
+    opts = flights.search_flights(t["departing_from"], t["city"], t["start_date"], t["end_date"], cap)
     st = state.load(trip_id)
     st["flight_options"] = opts
     state.save(trip_id, st)
@@ -107,6 +109,9 @@ def select_flight(trip_id, option_id):
             return {"error": f"no flight option {option_id}; search first"}
         t = q.get_trip(trip_id)
         backs = flights.search_returns(t["departing_from"], t["city"], t["start_date"], t["end_date"], out)
+        left = _money(trip_id).get("remaining") or float(t.get("budget") or 0)
+        if left:  # only round trips that fit the budget (keep the cheapest if none do)
+            backs = [b for b in backs if b["price"] <= left] or backs[:1]
         st["outbound"], st["return_options"] = out, backs
         st["pending"] = {"kind": "flight", "leg": "back", "day_number": None,
                          "prompt": f"Pick your flight back to {out['from']}", "options": [_flight_card(f) for f in backs[:4]]}
@@ -172,9 +177,14 @@ def _show_options(trip_id, kind, options, day_number=None, prompt=""):
     if kind == "flight":
         # Flights there come from the real search results, so the cards match what select_flight books.
         # (Flights back are shown by select_flight itself once the flight there is picked.)
-        ids = {str(o.get("option_id")) for o in options if isinstance(o, dict)}
-        found = [f for f in st.get("flight_options", []) if not ids or f["option_id"] in ids] or st.get("flight_options", [])
-        opts, leg = [_flight_card(f) for f in found[:4]], "out"
+        ids = {str(o.get("option_id")).upper() for o in options if isinstance(o, dict)}
+        # R… ids (or a flight there already picked) mean the flights back; otherwise the flights there.
+        back = any(i.startswith("R") for i in ids) and st.get("return_options")
+        pool = st.get("return_options", []) if back else st.get("flight_options", [])
+        found = [f for f in pool if not ids or f["option_id"] in ids] or pool
+        opts, leg = [_flight_card(f) for f in found[:4]], ("back" if back else "out")
+        if back:
+            prompt = prompt or f"Pick your flight back to {st['outbound']['from']}"
     else:
         opts = [{"id": str(n), "name": str(o.get("name", ""))[:80], "price": float(o.get("price", 0)),
                  "description": str(o.get("description", ""))[:160], "area": str(o.get("area", ""))[:40]}

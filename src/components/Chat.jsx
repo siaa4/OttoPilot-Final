@@ -71,6 +71,9 @@ function TripCards({ itin, goTrip }) {
   )
 }
 
+// Flight picks carry an option code (F5, R2) so Otto knows exactly which one; people don't need to see it.
+const clean = (t) => String(t || '').replace(/\s*\((?:option\s+)?[FR]\d+\)/gi, '').replace(/\b(?:option\s+)[FR]\d+\b/gi, 'that one')
+
 function Chat({ goPlan, goTrip, place, onClose }) {
   const { trip, itin, chat: msgs, ask, thinking: busy, user } = useTrip()
   const [input, setInput] = useState('')
@@ -117,7 +120,7 @@ function Chat({ goPlan, goTrip, place, onClose }) {
             msgs.map((m, i) => (
               <div key={i} className={'msg ' + m.role}>
                 {m.role === 'otto' && <div className="avatar">✈</div>}
-                <div className="bubble">{m.text}</div>
+                <div className="bubble">{clean(m.text)}</div>
               </div>
             ))
           )}
