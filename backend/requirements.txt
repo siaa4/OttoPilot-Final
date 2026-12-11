@@ -5,3 +5,4 @@ requests
 pydantic
 httpx
 pytest
+PyMySQL>=1.1

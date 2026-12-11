@@ -1,6 +1,6 @@
 """Pick the database module.
 
-OTTO_DB=real  -> Enzo's trip_queries.py (must be importable, e.g. in backend/)
+OTTO_DB=real  -> backend/trip_queries.py (MySQL, see schema.sql)
 anything else -> devdb/trip_queries.py (local SQLite stand-in, same methods)
 """
 import os
