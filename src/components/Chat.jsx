@@ -62,7 +62,7 @@ function TripReady({ itin, goTrip }) {
   const money = (n) => `$${Math.round(n || 0).toLocaleString()}`
   const fmt = (iso) => (iso ? new Date(String(iso).slice(0, 10) + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '')
   return (
-    <div className="ready">
+    <div className="ready-row"><div className="ready">
       <span className="ready-tag">✓ Your trip is ready</span>
       <h3>{t.city}, {fmt(t.start_date)} – {fmt(t.end_date)}</h3>
       <ul>
@@ -76,7 +76,7 @@ function TripReady({ itin, goTrip }) {
         <a className="btn btn-ghost" href={`/agent/trips/${t.trip_id}/pdf`} download>📄 Download PDF</a>
       </div>
       <p>Your trip page has each day's plan and a checklist to tick off as you go.</p>
-    </div>
+    </div></div>
   )
 }
 

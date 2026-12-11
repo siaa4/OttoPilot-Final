@@ -92,7 +92,7 @@
 .sofar-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .sofar-head .sofar-label { margin: 0; flex: 1; }
 
-.ready { margin: 6px 0 6px 46px; max-width: 560px; background: var(--card); border: 2px solid var(--accent); border-radius: 18px;
+.ready { margin: 6px 0 6px 44px; max-width: 560px; background: var(--card); border: 2px solid var(--accent); border-radius: 18px;
   padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
 .ready-tag { align-self: flex-start; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
   color: #1f7a3d; background: #e8f6ec; padding: 3px 10px; border-radius: 99px; }
