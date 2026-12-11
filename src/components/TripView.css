@@ -115,3 +115,4 @@
 .tv-check label { display: flex; gap: 10px; align-items: center; font-size: 14px; cursor: pointer; }
 .tv-check label input { width: 18px; height: 18px; accent-color: var(--accent); }
 .tv-check label.on span { text-decoration: line-through; color: var(--muted); }
+.tv-map-canvas { position: relative; z-index: 0; isolation: isolate; } /* keep Leaflet layers under pop-ups */
