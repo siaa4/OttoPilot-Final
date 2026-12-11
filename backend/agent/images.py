@@ -76,7 +76,7 @@ def _clean(name: str) -> str:
 
 def photo(name: str, city: str) -> str | None:
     name = _clean(name)
-    key = f"v2|{name}|{city}".lower()  # v2: photos must match the place (old cache had look-alikes)
+    key = f"v3|{name}|{city}".lower()  # v2: photos must match the place (old cache had look-alikes)
     with _lock:
         if key in _cache:
             return _cache[key]
@@ -96,6 +96,13 @@ def photo(name: str, city: str) -> str | None:
                     _cache[ckey] = url
         if url:
             break
+    if not url:
+        # No matching Wikipedia article (most restaurants, bars, small spots): use the place's own photo
+        # from its Google Maps listing, if Maps found this exact place.
+        from agent import placeinfo
+        info = placeinfo.lookup(name, city)
+        if info and info.get("photo") and _matches(name, info.get("title", "")):
+            url = info["photo"]
     with _lock:
         _cache[key] = url
         _save()
