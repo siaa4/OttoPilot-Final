@@ -12,6 +12,7 @@ Flight times shape the trip: a late arrival makes Day 1 a soft landing, an early
 leaves nothing planned on the last day (see first_day() / last_day()).
 """
 import hashlib
+import math
 import os
 import random
 from datetime import datetime, timedelta
@@ -41,35 +42,54 @@ def _leg(option_id, leg, airline, stops, dep, arr, hours, price, origin, destina
             "duration_hours": hours, "price": round(float(price), 2), **extra}
 
 
+def km(a, b):
+    """Great-circle distance between two [lat, lng] points."""
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return round(6371 * 2 * math.asin(math.sqrt(h)))
+
+
 # ---------- mock (no SERPAPI_KEY, or the API failed) ----------
+# Prices and flight times follow the real distance, so a long-haul trip never comes out at $200.
+def _round_trip_base(dist):
+    return 90 + 0.085 * dist if dist else 450     # ~ $550 NYC-Lisbon, ~ $1,080 Delhi-Toronto
+
+
+def _hours(dist, stops):
+    return round((dist / 820 if dist else 7) + 0.6 + stops * 2.5, 1)
 def _rng(*parts):
     return random.Random(int(hashlib.md5("|".join(map(str, parts)).encode()).hexdigest()[:8], 16))
 
 
-def _mock_out(origin, destination, start_date, end_date):
+def _mock_out(origin, destination, start_date, end_date, dist=None):
     rng = _rng(origin, destination, start_date)
     day = datetime.fromisoformat(str(start_date))
+    base = _round_trip_base(dist)
     out = []
     for i in range(5):
         dep = day.replace(hour=rng.choice([6, 9, 13, 18, 21, 22]), minute=rng.choice([0, 15, 40]))
-        hours = rng.randint(6, 14)
-        stops = rng.choice([0, 0, 1, 1, 2])
+        stops = rng.choice([0, 1, 1, 2]) if (dist or 0) > 7000 else rng.choice([0, 0, 1, 1, 2])
+        hours = _hours(dist, stops)
+        price = base * rng.uniform(0.85, 1.45) * (1 - 0.07 * stops)  # cheapest round trip starting with this flight
         out.append(_leg(f"F{i + 1}", "out", rng.choice(AIRLINES), stops, dep, dep + timedelta(hours=hours), hours,
-                        rng.uniform(260, 900) - stops * 60, origin, destination, source="mock"))
+                        price, origin, destination, source="mock"))
     return out
 
 
-def _mock_back(origin, destination, end_date, outbound):
+def _mock_back(origin, destination, end_date, outbound, dist=None):
+    """Flights back for one flight there. The cheapest equals the 'round trip from' price shown on the flight there;
+    the rest cost more, never less."""
     rng = _rng(origin, destination, end_date, outbound["option_id"])
     day = datetime.fromisoformat(str(end_date))
     back = []
     for i in range(4):
         dep = day.replace(hour=rng.choice([7, 10, 13, 16, 19, 22]), minute=rng.choice([0, 30]))
-        hours = max(5, outbound["duration_hours"] + rng.randint(-2, 2))
         stops = rng.choice([0, 0, 1, 2])
+        hours = _hours(dist, stops)
         airline = outbound["airline"] if rng.random() < 0.7 else rng.choice(AIRLINES)
+        extra = 0 if i == 0 else rng.uniform(25, 220)
         back.append(_leg(f"R{i + 1}", "back", airline, stops, dep, dep + timedelta(hours=hours), hours,
-                         outbound["price"] + rng.uniform(-30, 140) - stops * 25, destination, origin, source="mock"))
+                         outbound["price"] + extra, destination, origin, source="mock"))
     return back
 
 
@@ -102,7 +122,7 @@ def _serp_legs(data, prefix, leg, origin, destination):
 
 
 # ---------- public ----------
-def search_flights(origin, destination, start_date, end_date, max_price=None):
+def search_flights(origin, destination, km_=None, start_date=None, end_date=None, max_price=None):
     """Flights THERE. price = cheapest round trip starting with this flight."""
     key = os.environ.get("SERPAPI_KEY")
     opts = []
@@ -110,9 +130,10 @@ def search_flights(origin, destination, start_date, end_date, max_price=None):
         try:
             opts = _serp_legs(_serp(_serp_base(origin, destination, start_date, end_date), key), "F", "out",
                               origin, destination)
-        except Exception:
+        except Exception as e:
+            print(f"[flights] live search failed for {origin}->{destination}: {e}; using mock")
             opts = []  # fall through to mock so the demo keeps working
-    opts = opts or _mock_out(origin, destination, start_date, end_date)
+    opts = opts or _mock_out(origin, destination, start_date, end_date, km_)
     for o in opts:
         o["first_day"] = first_day(datetime.fromisoformat(o["arrival_time"]))
     if max_price:
@@ -120,7 +141,7 @@ def search_flights(origin, destination, start_date, end_date, max_price=None):
     return sorted(opts, key=lambda o: o["price"])
 
 
-def search_returns(origin, destination, start_date, end_date, outbound):
+def search_returns(origin, destination, km_=None, start_date=None, end_date=None, outbound=None):
     """Flights BACK for the chosen flight there. price = the whole round trip."""
     key = os.environ.get("SERPAPI_KEY")
     opts = []
@@ -129,9 +150,10 @@ def search_returns(origin, destination, start_date, end_date, outbound):
             params = {**_serp_base(origin, destination, start_date, end_date),
                       "departure_token": outbound["departure_token"]}
             opts = _serp_legs(_serp(params, key), "R", "back", destination, origin)
-        except Exception:
+        except Exception as e:
+            print(f"[flights] live return search failed: {e}; using mock")
             opts = []
-    opts = opts or _mock_back(origin, destination, end_date, outbound)
+    opts = opts or _mock_back(origin, destination, end_date, outbound, km_)
     for o in opts:
         o["last_day"] = last_day(datetime.fromisoformat(o["departure_time"]))
     return sorted(opts, key=lambda o: o["price"])

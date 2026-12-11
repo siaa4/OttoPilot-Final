@@ -8,6 +8,7 @@ jj's activity / food / weather tools plug in with `register_tool(...)` -- see
 `agent/places_fallback.py` for the shape. Until jj's land, the fallbacks are used.
 """
 from datetime import datetime
+import re
 import inspect
 import json
 
@@ -74,12 +75,30 @@ def _get_trip_overview(trip_id):
     }
 
 
+def _code(text):
+    m = re.search(r"\(([A-Z]{3})\)", str(text or ""))
+    return m.group(1) if m else ""
+
+
+def _route(t, st):
+    """(origin, destination, km) for flight search: airport codes when we have them, plus the distance."""
+    origin = st.get("origin_code") or _code(t["departing_from"]) or t["departing_from"]
+    dest = st.get("dest_code") or _code(t["city"]) or t["city"]
+    if "km" not in st:
+        a = geo.locate(re.sub(r"\s*\(.*\)", "", t["departing_from"]), "origin")
+        b = geo.city_center(t)
+        st["km"] = flights.km(a, b) if a and b else None
+        state.save(t["trip_id"], st)
+    return origin, dest, st.get("km")
+
+
 def _search_flights(trip_id, max_price=None):
     t = q.get_trip(trip_id)
     left = _money(trip_id).get("remaining") or float(t.get("budget") or 0)
     cap = min(max_price, left) if max_price and left else (max_price or left or None)
-    opts = flights.search_flights(t["departing_from"], t["city"], t["start_date"], t["end_date"], cap)
     st = state.load(trip_id)
+    route = _route(t, st)
+    opts = flights.search_flights(*route, t["start_date"], t["end_date"], cap)
     st["flight_options"] = opts
     state.save(trip_id, st)
     return {"options": opts, **_money(trip_id)}
@@ -108,7 +127,7 @@ def select_flight(trip_id, option_id):
         if not out:
             return {"error": f"no flight option {option_id}; search first"}
         t = q.get_trip(trip_id)
-        backs = flights.search_returns(t["departing_from"], t["city"], t["start_date"], t["end_date"], out)
+        backs = flights.search_returns(*_route(t, st), t["start_date"], t["end_date"], out)
         left = _money(trip_id).get("remaining") or float(t.get("budget") or 0)
         if left:  # only round trips that fit the budget (keep the cheapest if none do)
             backs = [b for b in backs if b["price"] <= left] or backs[:1]

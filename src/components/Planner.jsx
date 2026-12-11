@@ -69,6 +69,7 @@ function Planner({ goChat, place }) {
     try {
       await createTrip({
         ...form, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country,
+        origin_code: from.code, dest_code: to.code,
         budget: Number(form.budget), vibe: prefsText({ likes, acts, foods, notes }),
       }, { kickoff: true })
       goChat()

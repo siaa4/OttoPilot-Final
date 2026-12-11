@@ -38,7 +38,7 @@ function TripStart({ place }) {
     if (from && to && (!f.start || !f.end)) { setErr('Add your travel dates.'); return }
     if (!from || !to) { setErr(`Pick ${!from ? 'your departure airport' : 'your destination airport'} from the list.`); return }
     setBusy(true); setErr('')
-    try { await createTrip({ ...f, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country }, { kickoff: true }) } catch (x) { setErr(x.message) }
+    try { await createTrip({ ...f, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country, origin_code: from.code, dest_code: to.code }, { kickoff: true }) } catch (x) { setErr(x.message) }
     setBusy(false)
   }
   return (

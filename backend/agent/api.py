@@ -46,6 +46,8 @@ class NewTrip(BaseModel):
     end: str
     budget: float = 0  # 0 = not set yet; Otto asks for it
     vibe: str = ""
+    origin_code: str = ""  # airport codes from the From/To pickers, for real flight search
+    dest_code: str = ""
     user_id: int | None = None  # signed-in traveler; otherwise a guest account
 
 
@@ -107,6 +109,9 @@ def create_trip(body: NewTrip):
         raise HTTPException(401, "could not sign in")
     tid = q.create_trip(uid, body.country or body.city)
     q.save_trip_details(tid, body.origin, body.city, body.start, body.end, body.budget, body.vibe)
+    st = state.load(tid)
+    st["origin_code"], st["dest_code"] = body.origin_code.upper(), body.dest_code.upper()
+    state.save(tid, st)
     return {"user_id": uid, "trip_id": tid}
 
 
