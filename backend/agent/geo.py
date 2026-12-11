@@ -1,6 +1,7 @@
 """Coordinates for itinerary stops (map pins) via Photon / OpenStreetMap (free, no key).
 Disk-cached like images.py; backs off when rate-limited."""
 import json
+from concurrent.futures import ThreadPoolExecutor
 import os
 import threading
 import time
@@ -48,13 +49,15 @@ def locate(name, city, near=None):
     with _lock:
         if key in _cache:
             return _cache[key]
-        pt = _search(f"{name}, {city}" if name != city else city, near)
-        if pt == "busy":
-            return None
+    # Network call outside the lock, so several places can be looked up at once.
+    pt = _search(f"{name}, {city}" if name != city else city, near)
+    if pt == "busy":
+        return None
+    with _lock:
         _cache[key] = pt
         with open(_FILE, "w") as f:
             json.dump(_cache, f)
-        return pt
+    return pt
 
 
 def city_center(trip):
@@ -68,12 +71,12 @@ def attach(itinerary):
     city = trip.get("city") or ""
     center = city_center(trip)
     itinerary["center"] = center
-    for d in itinerary.get("days", []):
-        for i in d["items"]:
-            if i.get("item_type") != "flight":
-                pt = locate(i["item_name"], city, center)
-                # Ignore matches that landed far outside the city (wrong place with the same name).
-                if pt and center and (abs(pt[0] - center[0]) > 0.25 or abs(pt[1] - center[1]) > 0.25):
-                    pt = None
-                i["lat"], i["lng"] = (pt or [None, None])
+    items = [i for d in itinerary.get("days", []) for i in d["items"] if i.get("item_type") != "flight"]
+    with ThreadPoolExecutor(max_workers=8) as pool:  # look every place up at the same time
+        pts = list(pool.map(lambda i: locate(i["item_name"], city, center), items))
+    for i, pt in zip(items, pts):
+        # Ignore matches that landed far outside the city (wrong place with the same name).
+        if pt and center and (abs(pt[0] - center[0]) > 0.25 or abs(pt[1] - center[1]) > 0.25):
+            pt = None
+        i["lat"], i["lng"] = (pt or [None, None])
     return itinerary
