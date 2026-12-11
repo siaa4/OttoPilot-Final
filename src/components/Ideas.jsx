@@ -12,9 +12,10 @@ function Ideas({ trip, days, onBuilt, setBusy }) {
   const [err, setErr] = useState('')
   const [building, setBuilding] = useState(false)
   const [open, setOpen] = useState(null)
+  const [step, setStep] = useState(1) // days show one at a time: the next appears once this one is confirmed
 
   const load = (refresh = false) => {
-    setIdeas(null); setErr('')
+    setIdeas(null); setErr(''); setStep(1)
     api(`/agent/trips/${trip.trip_id}/ideas`, { refresh }).then(setIdeas).catch((e) => setErr(e.message))
   }
   useEffect(() => { load() }, [trip.trip_id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -46,7 +47,7 @@ function Ideas({ trip, days, onBuilt, setBusy }) {
         picked={picked.includes(open.id)} onToggle={() => toggle(open.id)} />}
       {ideas && (
         <>
-          {dayNums.map((n) => (
+          {dayNums.filter((n, k) => k < step).map((n, k) => (
             <section key={n} className="ideas-day">
               <h4>Day {n} <span>{dayDate(n)}</span>{n === 1 && <small>arrival day</small>}{n === days && n > 1 && <small>departure day</small>}
                 <em className={pickedOn(n) ? 'on' : ''}>{pickedOn(n) ? `${pickedOn(n)} picked` : 'pick some'}</em></h4>
@@ -68,14 +69,20 @@ function Ideas({ trip, days, onBuilt, setBusy }) {
                   </div>
                 ))}
               </div>
+              {k === step - 1 && k < dayNums.length - 1 && (
+                <div className="ideas-bar">
+                  <span>{pickedOn(n) ? `${pickedOn(n)} picked for Day ${n}` : `Nothing picked for Day ${n}: Otto keeps it light`}</span>
+                  <button className="btn btn-accent" onClick={() => setStep(step + 1)}>I'm good with Day {n} →</button>
+                </div>
+              )}
             </section>
           ))}
-          <div className="ideas-bar">
+          {step >= dayNums.length && <div className="ideas-bar">
             <span>{picked.length} picked across {dayNums.filter((n) => pickedOn(n)).length} of {dayNums.length} days</span>
             <button className="btn btn-accent" disabled={!picked.length || building} onClick={build}>
               {building ? 'Otto is building your days…' : `Build my itinerary →`}
             </button>
-          </div>
+          </div>}
         </>
       )}
     </div>
