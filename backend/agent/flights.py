@@ -136,8 +136,12 @@ def search_flights(origin, destination, km_=None, start_date=None, end_date=None
     opts = opts or _mock_out(origin, destination, start_date, end_date, km_)
     for o in opts:
         o["first_day"] = first_day(datetime.fromisoformat(o["arrival_time"]))
-    if max_price:
-        opts = [o for o in opts if o["price"] <= max_price] or opts[:1]
+    if max_price:  # keep what fits; if nothing does, keep them all and mark them (Otto says so)
+        fits = [o for o in opts if o["price"] <= max_price]
+        if not fits:
+            for o in opts:
+                o["over_budget"] = True
+        opts = fits or opts
     return sorted(opts, key=lambda o: o["price"])
 
 

@@ -74,7 +74,7 @@ function Listings({ pending, onPick, disabled }) {
             onClick={o.flight ? () => setOpen(o) : undefined}
             role={o.flight ? 'button' : undefined} tabIndex={o.flight ? 0 : undefined}
             onKeyDown={o.flight ? (e) => e.key === 'Enter' && setOpen(o) : undefined}>
-            <Photos o={o} icon={ICON[pending.kind]} badge={o.price === cheapest && pending.options.length > 1 && <em>Lowest price</em>} />
+            <Photos o={o} icon={ICON[pending.kind]} badge={o.over_budget ? <em className="over">Over budget</em> : o.price === cheapest && pending.options.length > 1 && <em>Lowest price</em>} />
             <div className="listing-body">
               <b>{o.flight ? o.flight.airline : o.name}</b>
               {(o.rating || o.type) && <small className="listing-meta">

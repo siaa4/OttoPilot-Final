@@ -101,7 +101,11 @@ def _search_flights(trip_id, max_price=None):
     opts = flights.search_flights(*route, t["start_date"], t["end_date"], cap)
     st["flight_options"] = opts
     state.save(trip_id, st)
-    return {"options": opts, **_money(trip_id)}
+    out = {"options": opts, **_money(trip_id)}
+    if opts and all(o.get("over_budget") for o in opts):
+        out["note"] = (f"No round trip fits the budget: the cheapest is ${opts[0]['price']:.0f}. Still show these "
+                       "options, but tell the traveler plainly and offer to raise the budget or try other dates.")
+    return out
 
 
 def _flight_card(f):
@@ -113,6 +117,7 @@ def _flight_card(f):
     else:
         desc = f"Leaves {when(f['departure_time'])} · home {when(f['arrival_time'])} · last day: {f['last_day']}"
     return {"id": f["option_id"], "name": f"{f['airline']} · {stops}", "price": f["price"], "description": desc,
+            "over_budget": bool(f.get("over_budget")),
             "flight": {k: f.get(k) for k in ("leg", "airline", "stops", "from", "to", "departure_time", "arrival_time",
                                              "duration_hours", "first_day", "last_day", "booking_url", "source")}}
 
@@ -130,7 +135,11 @@ def select_flight(trip_id, option_id):
         backs = flights.search_returns(*_route(t, st), t["start_date"], t["end_date"], out)
         left = _money(trip_id).get("remaining") or float(t.get("budget") or 0)
         if left:  # only round trips that fit the budget (keep the cheapest if none do)
-            backs = [b for b in backs if b["price"] <= left] or backs[:1]
+            fits = [b for b in backs if b["price"] <= left]
+            if not fits:
+                for b in backs:
+                    b["over_budget"] = True
+            backs = fits or backs
         st["outbound"], st["return_options"] = out, backs
         st["pending"] = {"kind": "flight", "leg": "back", "day_number": None,
                          "prompt": f"Pick your flight back to {out['from']}", "options": [_flight_card(f) for f in backs[:4]]}

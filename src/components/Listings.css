@@ -70,3 +70,4 @@
 .listing-meta span + span { text-transform: capitalize; }
 .listing-suggested { color: var(--accent) !important; font-weight: 600; }
 .kind-hotel .listing-photo:not([style]) { background: linear-gradient(135deg, #fff1ec, #ffe2d6); }
+.listing-photo em.over { background: #fde8e4; color: #c0391b; }
