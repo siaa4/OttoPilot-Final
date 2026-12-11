@@ -22,6 +22,13 @@ function randomArcs(n) {
   })
 }
 
+// Tiny stars scattered across the sky, each twinkling at its own pace.
+const STARS = Array.from({ length: 160 }, () => ({
+  left: Math.random() * 100, top: Math.random() * 100,
+  size: Math.random() < 0.85 ? 1 + Math.random() : 2 + Math.random() * 1.5,
+  delay: Math.random() * 6, dur: 2 + Math.random() * 4,
+}))
+
 export default function GateGlobe() {
   const g = useRef()
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight })
@@ -42,6 +49,13 @@ export default function GateGlobe() {
 
   return (
     <div className="gate-globe">
+      <div className="gate-stars" aria-hidden="true">
+        {STARS.map((st, i) => (
+          <i key={i} style={{ left: `${st.left}%`, top: `${st.top}%`, width: st.size, height: st.size,
+            animationDelay: `${st.delay}s`, animationDuration: `${st.dur}s` }} />
+        ))}
+        <b className="gate-shooting" />
+      </div>
       <Globe
         ref={g}
         width={size.w}
