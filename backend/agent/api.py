@@ -126,6 +126,13 @@ def search_flights(trip_id: int, body: FlightSearch = FlightSearch()):
     return tools._search_flights(trip_id, body.max_price)
 
 
+def _nice(iso):
+    """2027-03-12T22:15 -> Fri, Mar 12, 10:15 PM"""
+    from datetime import datetime
+    d = datetime.fromisoformat(iso)
+    return d.strftime("%a, %b %-d, %-I:%M %p")
+
+
 @router.post("/trips/{trip_id}/flights/select")
 def select_flight(trip_id: int, body: FlightPick):
     _trip(trip_id)
@@ -134,7 +141,7 @@ def select_flight(trip_id: int, body: FlightPick):
         raise HTTPException(400, out["error"])
     if "flight" not in out:  # picked the flight there; flights back are now showing
         o = out["outbound_picked"]
-        q.add_step(trip_id, "Flight there picked", f"{o['airline']}, lands {o['arrival_time'].replace('T', ' ')}. Now the flight back.")
+        q.add_step(trip_id, "Flight there picked", f"{o['airline']}, lands {_nice(o['arrival_time'])}. Now the flight back.")
         return out
     shape = out["flight"]["trip_shape"]
     q.add_step(trip_id, "Flights locked in",

@@ -6,6 +6,34 @@ const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFract
 const ICON = { flight: '✈', hotel: '🛏', restaurant: '🍽', activity: '📍' }
 const TITLE = { flight: 'Pick your flight', hotel: 'Pick where you stay', restaurant: 'Pick a place to eat', activity: 'Pick an activity' }
 
+// 12-hour times and short dates, e.g. "10:15 PM" and "Fri, Mar 12".
+const time12 = (iso) => iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''
+const day = (iso) => iso ? new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''
+const code = (place) => (String(place || '').match(/\(([A-Z]{3})\)/) || [])[1] || String(place || '').slice(0, 3).toUpperCase()
+const DAY1 = { 'full-day': 'Lands early: full first day', 'half-day': 'Lands midday: afternoon free', 'evening-only': 'Lands late: easy first evening' }
+const LASTDAY = { 'morning-only': 'Leaves after lunch: morning free', none: 'Leaves early: no plans that day' }
+
+// A flight card laid out like a ticket: big times, airports, date, stops and length.
+function FlightTicket({ f }) {
+  const nextDay = f.arrival_time && f.departure_time && f.arrival_time.slice(0, 10) !== f.departure_time.slice(0, 10)
+  const note = f.leg === 'back' ? LASTDAY[f.last_day] : DAY1[f.first_day]
+  return (
+    <div className="ticket">
+      <div className="ticket-date">{day(f.departure_time)}</div>
+      <div className="ticket-row">
+        <div className="ticket-end"><b>{time12(f.departure_time)}</b><span>{code(f.from)}</span></div>
+        <div className="ticket-mid">
+          <small>{f.duration_hours} h</small>
+          <i />
+          <small>{f.stops ? `${f.stops} stop${f.stops > 1 ? 's' : ''}` : 'Direct'}</small>
+        </div>
+        <div className="ticket-end right"><b>{time12(f.arrival_time)}{nextDay && <sup>+1</sup>}</b><span>{code(f.to)}</span></div>
+      </div>
+      {note && <p className="ticket-note">{note}</p>}
+    </div>
+  )
+}
+
 // Listings Otto wants the traveler to choose from (flights, hotels, …). Picking one tells Otto.
 function Listings({ pending, onPick, disabled }) {
   const [open, setOpen] = useState(null)
@@ -29,9 +57,9 @@ function Listings({ pending, onPick, disabled }) {
               {o.price === cheapest && pending.options.length > 1 && <em>Lowest price</em>}
             </div>
             <div className="listing-body">
-              <b>{o.name}</b>
+              <b>{o.flight ? o.flight.airline : o.name}</b>
               {o.area && <small>{o.area}</small>}
-              {o.description && <p>{o.description}</p>}
+              {o.flight ? <FlightTicket f={o.flight} /> : o.description && <p>{o.description}</p>}
               <div className="listing-foot">
                 <span>{money(o.price)}<small>{pending.kind === 'hotel' ? ' total' : pending.kind === 'flight' ? (back ? ' round trip' : ' round trip from') : ''}</small></span>
                 {o.flight && <span className="listing-more">Details</span>}

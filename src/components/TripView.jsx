@@ -133,7 +133,7 @@ function DayBlock({ d, busy, disabled, onReplan }) {
         <small>{d.energy}/{d.energy_cap} energy · {money(d.spent)}</small>
         {d.weather && <small>{WX[d.weather.summary]} {d.weather.summary}, {Math.round(d.weather.high_c)}°C</small>}
         {d.items.filter((i) => i.item_type === 'flight').map((f) => (
-          <small key={f.item_id}>✈ {f.item_name}{f.departure_time ? ` · leaves ${String(f.departure_time).replace('T', ' ').slice(5, 16)}` : ''}</small>
+          <small key={f.item_id}>✈ {f.item_name}{f.departure_time ? ` · ${new Date(f.departure_time).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}</small>
         ))}
       </aside>
       <div>

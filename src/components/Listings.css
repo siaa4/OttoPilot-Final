@@ -18,3 +18,19 @@
 .listings-any { align-self: flex-start; border: 0; background: none; color: var(--accent); font-weight: 700; padding: 4px 0; }
 .listing.clickable { cursor: pointer; }
 .listing-more { margin-left: auto; margin-right: 10px; font-size: 12px; font-weight: 700; color: var(--muted); text-decoration: underline; }
+
+/* Flight cards: ticket layout, big 12-hour times */
+.kind-flight .listing-body b { font-size: 17px; }
+.ticket { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.ticket-date { font-size: 13px; font-weight: 600; color: var(--muted); }
+.ticket-row { display: flex; align-items: center; gap: 10px; }
+.ticket-end { display: flex; flex-direction: column; line-height: 1.1; }
+.ticket-end.right { text-align: right; }
+.ticket-end b { font-size: 20px !important; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.ticket-end b sup { font-size: 11px; color: var(--accent); margin-left: 2px; }
+.ticket-end span { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.ticket-mid { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 50px; }
+.ticket-mid i { display: block; width: 100%; height: 2px; background: var(--line); position: relative; }
+.ticket-mid i::after { content: '✈'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; background: var(--card); padding: 0 3px; color: var(--accent); font-style: normal; }
+.ticket-mid small { font-size: 12px !important; font-weight: 600; }
+.ticket-note { margin: 2px 0 0 !important; font-size: 13px !important; color: var(--ink) !important; font-weight: 500; }

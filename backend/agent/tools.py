@@ -7,6 +7,7 @@ day energy) so the model reasons from facts.
 jj's activity / food / weather tools plug in with `register_tool(...)` -- see
 `agent/places_fallback.py` for the shape. Until jj's land, the fallbacks are used.
 """
+from datetime import datetime
 import inspect
 import json
 
@@ -84,7 +85,7 @@ def _search_flights(trip_id, max_price=None):
 
 def _flight_card(f):
     """One leg as a listing card (the chat shows these; FlightDetail opens on click)."""
-    when = lambda t: str(t).replace("T", " ")[5:16]
+    when = lambda t: datetime.fromisoformat(str(t)).strftime("%a %b %-d, %-I:%M %p")
     stops = "direct" if not f["stops"] else f"{f['stops']} stop{'s' if f['stops'] > 1 else ''}"
     if f["leg"] == "out":
         desc = f"Leaves {when(f['departure_time'])} · lands {when(f['arrival_time'])} · Day 1: {f['first_day']}"

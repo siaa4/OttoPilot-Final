@@ -7,8 +7,8 @@ const when = (iso) => {
   if (!iso) return { time: '—', date: '' }
   const d = new Date(iso)
   return {
-    time: d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
-    date: d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+    time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+    date: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
   }
 }
 const SHAPE = {
