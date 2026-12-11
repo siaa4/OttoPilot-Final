@@ -447,10 +447,9 @@ def itinerary_view(trip_id: int):
     opts = st.get("price_options", {})
     decisions = st.get("decisions", {})
     days_done = set(st.get("days_done", []))
-    # Days show one at a time; a day stays shown once reached, even if an earlier day is reopened by a swap.
-    st["reached"] = max([st.get("reached", 1), *[x + 1 for x in days_done]])
-    state.save(trip_id, st)
-    it["shown_through"] = st["reached"]
+    # Days show one at a time: everything up to the first day that isn't confirmed yet.
+    it["shown_through"] = next((d["day_number"] for d in it["days"] if d["day_number"] not in days_done),
+                               len(it["days"]))
     for d in it["days"]:
         d["confirmed"] = d["day_number"] in days_done
         for i in d["items"]:
