@@ -100,3 +100,4 @@
 .ready ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .ready-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .ready p { margin: 0; font-size: 12px; color: var(--muted); }
+.ready-see { align-self: stretch; justify-content: center; }
