@@ -33,7 +33,9 @@ function FlightDetail({ option, onClose, onPick, disabled }) {
   }, [onClose])
 
   const [from, to] = (f.route || '').replace(/\s*\(round trip\)/, '').split(' -> ')
-  const out = when(f.departure_time), land = when(f.arrival_time), back = when(f.return_departure_time)
+  const out = when(f.departure_time), land = when(f.arrival_time), back = when(f.return_departure_time), home = when(f.return_arrival_time)
+  const rStops = f.return_stops ?? f.stops, rHours = f.return_duration_hours ?? f.duration_hours
+  const backOvernight = f.return_departure_time && f.return_arrival_time && f.return_arrival_time.slice(0, 10) !== f.return_departure_time.slice(0, 10)
   const overnight = f.departure_time && f.arrival_time && f.arrival_time.slice(0, 10) !== f.departure_time.slice(0, 10)
 
   return createPortal(
@@ -43,11 +45,11 @@ function FlightDetail({ option, onClose, onPick, disabled }) {
         <header>
           <span className="pill">{f.airline || option.name}</span>
           <h2>{from} <span>→</span> {to}</h2>
-          <p>Round trip · {f.stops ? `${f.stops} stop${f.stops > 1 ? 's' : ''}` : 'Direct'} · about {f.duration_hours} h each way</p>
+          <p>Round trip · flight out and flight home, one price</p>
         </header>
 
         <section className="fd-leg">
-          <h4>Outbound</h4>
+          <h4>Outbound · {f.airline}</h4>
           <div className="fd-times">
             <div><b>{out.time}</b><span>{out.date}</span><small>{from}</small></div>
             <div className="fd-line">
@@ -59,11 +61,13 @@ function FlightDetail({ option, onClose, onPick, disabled }) {
         </section>
 
         <section className="fd-leg">
-          <h4>Return</h4>
+          <h4>Return{f.return_airline && f.return_airline !== f.airline ? ` · ${f.return_airline}` : ''}</h4>
           <div className="fd-times">
             <div><b>{back.time}</b><span>{back.date}</span><small>{to}</small></div>
-            <div className="fd-line"><i />{f.stops ? <em>{f.stops} stop</em> : <em>direct</em>}<i /><small>~{f.duration_hours} h</small></div>
-            <div><b>{from}</b><span>home</span></div>
+            <div className="fd-line"><i />{rStops ? <em>{rStops} stop</em> : <em>direct</em>}<i /><small>{rHours} h</small></div>
+            {f.return_arrival_time
+              ? <div><b>{home.time}{backOvernight && <sup>+1</sup>}</b><span>{home.date}</span><small>{from}</small></div>
+              : <div><b>{from}</b><span>home</span></div>}
           </div>
         </section>
 

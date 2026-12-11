@@ -16,8 +16,10 @@ for t in q.get_user_trips(uid):
 tid = q.create_trip(uid, "Portugal")
 q.save_trip_details(tid, "New York (JFK)", "Lisbon", "2027-03-12", "2027-03-14", 900, "Into: Food & drink, History, Hidden gems | Activities they like: Walking tours, Live music, Day trips | Food they like: Local classics, Seafood, Desserts | Notes: No early mornings on day 1")
 
-q.add_flight(tid, 1, "TAP Air Portugal TP210 (round trip)", "JFK → LIS nonstop, return LIS → JFK Mar 14",
-             420, "2027-03-11 22:15", "2027-03-12 10:05")
+q.add_flight(tid, 1, "New York (JFK) → Lisbon (outbound)", "TAP Air Portugal TP210, direct, round-trip price",
+             420, "2027-03-11T22:15", "2027-03-12T10:05")
+q.add_flight(tid, 3, "Lisbon → New York (JFK) (return)", "TAP Air Portugal TP209, direct, included in round trip",
+             0, "2027-03-14T15:30", "2027-03-14T18:20")
 
 D = [  # day, type, name, description, slot, cost, address
     (1, "hotel", "Lisboa Pessoa Hotel (2 nights)", "Boutique hotel in Chiado", "night", 150, "R. do Alecrim 30, Lisbon"),

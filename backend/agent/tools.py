@@ -88,16 +88,22 @@ def select_flight(trip_id, option_id):
     opt = next((o for o in st["flight_options"] if o["option_id"] == option_id), None)
     if not opt:
         return {"error": f"no flight option {option_id}; search first"}
-    for it in q.get_trip_items(trip_id):  # one flight per trip
+    for it in q.get_trip_items(trip_id):  # one round trip per trip: drop the old outbound + return
         if it["item_type"] == "flight":
             q.remove_item(trip_id, it["item_id"])
-    desc = f"{opt['airline']}, {'direct' if opt['stops'] == 0 else str(opt['stops']) + ' stop(s)'}, " \
-           f"returns {opt['return_departure_time']}"
-    item_id = q.add_flight(trip_id, 1, opt["route"], desc, opt["price"], opt["departure_time"], opt["arrival_time"])
-    if item_id != -1:
-        clear_pending(trip_id)
+    stops = lambda n: "direct" if not n else f"{n} stop{'s' if n > 1 else ''}"
+    frm, to = opt["route"].replace(" (round trip)", "").split(" -> ")
+    # Outbound on Day 1 carries the whole round-trip price; the flight home on the last day costs $0 so it isn't counted twice.
+    item_id = q.add_flight(trip_id, 1, f"{frm} → {to} (outbound)",
+                           f"{opt['airline']}, {stops(opt['stops'])}, round-trip price", opt["price"],
+                           opt["departure_time"], opt["arrival_time"])
     if item_id == -1:
         return {"error": "flight costs more than the whole remaining budget", **_money(trip_id)}
+    last_day = q.get_trip(trip_id).get("num_days") or 1
+    q.add_flight(trip_id, last_day, f"{to} → {frm} (return)",
+                 f"{opt.get('return_airline') or opt['airline']}, {stops(opt.get('return_stops'))}, included in round trip",
+                 0, opt["return_departure_time"], opt.get("return_arrival_time") or "")
+    clear_pending(trip_id)
     st["shape"] = opt["trip_shape"]
     st["booking_url"] = opt["booking_url"]
     state.save(trip_id, st)
@@ -136,10 +142,12 @@ def _show_options(trip_id, kind, options, day_number=None, prompt=""):
         ids = {str(o.get("option_id")) for o in options if isinstance(o, dict)}
         found = [f for f in st.get("flight_options", []) if not ids or f["option_id"] in ids] or st.get("flight_options", [])
         opts = [{"id": f["option_id"], "name": f"{f['airline']} · {'direct' if not f['stops'] else str(f['stops']) + ' stop'}",
-                 "price": f["price"], "description": f"Lands {str(f['arrival_time']).replace('T', ' ')} · "
+                 "price": f["price"], "description": f"Out: lands {str(f['arrival_time']).replace('T', ' ')} · "
+                 f"Back: leaves {str(f['return_departure_time']).replace('T', ' ')} · "
                  f"Day 1: {f['trip_shape']['first_day']}, last day: {f['trip_shape']['last_day']}",
                  "flight": {k: f.get(k) for k in ("airline", "route", "stops", "departure_time", "arrival_time",
-                                                  "return_departure_time", "duration_hours", "booking_url",
+                                                  "return_departure_time", "return_arrival_time", "return_airline",
+                                                  "return_stops", "return_duration_hours", "duration_hours", "booking_url",
                                                   "trip_shape", "source")}} for f in found[:4]]
     else:
         opts = [{"id": str(n), "name": str(o.get("name", ""))[:80], "price": float(o.get("price", 0)),

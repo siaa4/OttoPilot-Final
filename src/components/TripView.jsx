@@ -60,7 +60,7 @@ function TripView({ goChat, goPlan }) {
           <span className="pill">{trip.origin} → {trip.city}</span>
           <h1>{trip.city}{trip.country && trip.country !== trip.city ? <em>, {trip.country}</em> : null}</h1>
           <p>{fmtDate(trip.start)} – {fmtDate(trip.end)} · {days.length} day{days.length === 1 ? '' : 's'}
-            {flight && <> · ✈ {flight.item_name.replace(/\s*\(round trip\)/, '')}</>}
+            {flight && <> · ✈ {flight.item_name.replace(/\s*\((round trip|outbound)\)/, '')} and back</>}
             {hotel && <> · 🛏 {hotel.item_name}</>}
             {trip.vibe && <> · {trip.vibe.includes(':') ? trip.vibe.split(' | ').join(' · ') : `Into ${trip.vibe.toLowerCase()}`}</>}</p>
         </div>
@@ -120,7 +120,6 @@ function TripView({ goChat, goPlan }) {
 function DayBlock({ d, busy, disabled, onReplan }) {
   const [req, setReq] = useState('')
   const items = d.items.filter((i) => i.item_type !== 'flight')
-  const flight = d.items.find((i) => i.item_type === 'flight')
   return (
     <article className="tv-day">
       <aside>
@@ -133,7 +132,9 @@ function DayBlock({ d, busy, disabled, onReplan }) {
         </div>
         <small>{d.energy}/{d.energy_cap} energy · {money(d.spent)}</small>
         {d.weather && <small>{WX[d.weather.summary]} {d.weather.summary}, {Math.round(d.weather.high_c)}°C</small>}
-        {flight && <small>✈ {flight.description || 'Flight day'}</small>}
+        {d.items.filter((i) => i.item_type === 'flight').map((f) => (
+          <small key={f.item_id}>✈ {f.item_name}{f.departure_time ? ` · leaves ${String(f.departure_time).replace('T', ' ').slice(5, 16)}` : ''}</small>
+        ))}
       </aside>
       <div>
         <div className="tv-items">
