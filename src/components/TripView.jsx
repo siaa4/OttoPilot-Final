@@ -140,12 +140,12 @@ function DayBlock({ d, itin, busy, disabled, onReplan, decider }) {
         <div className="tv-items">
           {items.length ? items.map((i) => <ItemCard key={i.item_id} item={i} onDecide={decider.decide} deciding={decider.deciding === i.item_id} />) : <p className="pl-muted">Rest day. Nothing planned.</p>}
         </div>
+        <DayDone itin={itin} day={d} d={decider} />
+        {itin?.confirmed && <Checklist d={d} />}
         <form className="pl-replan no-print" onSubmit={(e) => { e.preventDefault(); onReplan(d.day_number, req || 'make it less demanding'); setReq('') }}>
           <input value={req} onChange={(e) => setReq(e.target.value)} placeholder={`Change Day ${d.day_number}… e.g. "it's raining" or "make it chill"`} />
           <button disabled={disabled}>{busy ? 'Otto is re-planning…' : 'Re-plan'}</button>
         </form>
-        <DayDone itin={itin} day={d} d={decider} />
-        {itin?.confirmed && <Checklist d={d} />}
       </div>
     </article>
   )
