@@ -44,7 +44,7 @@ function Landing({ onLaunch }) {
     const g = globe.current
     g.controls().autoRotate = false
     if (place) g.pointOfView({ lat: place.lat, lng: place.lng, altitude: 1.3 }, 1100)
-    // Plane crosses the screen (1.1s), the orange screen grows out of it (0.7s), then Otto opens.
+    // Plane crosses the screen (1.1s), the orange screen grows out of it (0.7s), then the trip form opens.
     setTimeout(() => onLaunch(place || null), 1750)
   }
 

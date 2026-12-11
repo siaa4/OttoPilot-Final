@@ -3,6 +3,7 @@ import { api, useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import PlaceInput from './PlaceInput'
 import DateInput from './DateInput'
+import { loadAirports, searchAirports } from '../airports'
 const today = () => new Date().toISOString().slice(0, 10)
 import './Planner.css'
 
@@ -14,7 +15,7 @@ const PACES = [
   { id: 'packed', label: 'Packed', note: 'See it all, sleep on the plane' },
 ]
 
-function Planner({ goChat, goTrip }) {
+function Planner({ goChat, goTrip, place }) {
   const { trip, itin, setItin, createTrip, setChat } = useTrip()
   const [form, setForm] = useState({
     origin: '', city: '', start: '', end: '', budget: '',
@@ -29,6 +30,15 @@ function Planner({ goChat, goTrip }) {
   const [from, setFrom] = useState(null)
   const [to, setTo] = useState(null)
   const lastStep = useRef(0)
+
+  // Coming from a globe pin: start with that city already filled in.
+  useEffect(() => {
+    if (!place) return
+    loadAirports().then(() => {
+      const a = searchAirports(place.city, 1)[0]
+      if (a) { setTo(a); setForm((x) => ({ ...x, city: `${a.city || a.name} (${a.code})` })) }
+    })
+  }, [place])
 
   async function pollSteps(tid = trip?.trip_id) {
     if (!tid) return
