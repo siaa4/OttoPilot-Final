@@ -145,8 +145,38 @@ function DayBlock({ d, itin, busy, disabled, onReplan, decider }) {
           <button disabled={disabled}>{busy ? 'Otto is re-planning…' : 'Re-plan'}</button>
         </form>
         <DayDone itin={itin} day={d} d={decider} />
+        {itin?.confirmed && <Checklist d={d} />}
       </div>
     </article>
+  )
+}
+
+// To-do for the day: fly, check in, go to each stop. Ticks are saved on the trip.
+function Checklist({ d }) {
+  const { trip, setItin } = useTrip()
+  const label = (i) => i.item_type === 'flight' ? `✈ Take your flight ${i.item_name}`
+    : i.item_type === 'hotel' ? `🛏 Check in at ${i.item_name}`
+    : `${i.item_type === 'restaurant' ? '🍽' : '📍'} ${i.item_name}${i.time_of_day ? ` · ${i.time_of_day}` : ''}`
+  const rows = d.items
+  const done = rows.filter((i) => i.done).length
+  async function tick(i) {
+    const next = !i.done
+    setItin((it) => ({ ...it, days: it.days.map((x) => ({ ...x, items: x.items.map((y) => y.item_id === i.item_id ? { ...y, done: next } : y) })) }))
+    try { await api(`/agent/trips/${trip.trip_id}/items/${i.item_id}/done`, { done: next }) } catch {
+      setItin((it) => ({ ...it, days: it.days.map((x) => ({ ...x, items: x.items.map((y) => y.item_id === i.item_id ? { ...y, done: !next } : y) })) }))
+    }
+  }
+  if (!rows.length) return null
+  return (
+    <div className="tv-check no-print">
+      <h5>Day {d.day_number} checklist <span>{done} of {rows.length} done</span></h5>
+      {rows.map((i) => (
+        <label key={i.item_id} className={i.done ? 'on' : ''}>
+          <input type="checkbox" checked={!!i.done} onChange={() => tick(i)} />
+          <span>{label(i)}</span>
+        </label>
+      ))}
+    </div>
   )
 }
 

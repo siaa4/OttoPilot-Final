@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import StaySearch from './components/StaySearch'
 import Chat from './components/Chat'
 import Planner from './components/Planner'
 import Landing from './components/Landing'
@@ -22,7 +21,6 @@ function Nav({ view, setView, onLogout }) {
         <button className={view === 'home' ? 'on' : ''} onClick={() => setView('home')}>Home</button>
         <button className={view === 'plan' ? 'on' : ''} onClick={() => setView('plan')}>Plan</button>
         <button className={view === 'trip' ? 'on' : ''} onClick={() => setView('trip')}>My trip</button>
-        <button className={view === 'stays' ? 'on' : ''} onClick={() => setView('stays')}>Stays</button>
         {view !== 'chat' && <button onClick={() => setView('chat')}>Ask Otto</button>}
       </nav>
       <Account goChat={() => setView('chat')} onLogout={onLogout} />
@@ -51,7 +49,6 @@ function App() {
       <Nav view={view} setView={setView} onLogout={() => { setWelcomed(false); setView('home') }} />
       {view === 'home' && <Landing onLaunch={(p) => { setPlace(p); setView('plan') }} />}
       {view === 'plan' && <Planner place={place} goChat={() => setView('chat')} />}
-      {view === 'stays' && <main className="page"><StaySearch goChat={() => setView('chat')} goPlan={() => setView('plan')} /></main>}
       {view === 'chat' && <Chat goPlan={() => setView('plan')} goTrip={() => setView('trip')} />}
       {view === 'trip' && <TripView goChat={() => setView('chat')} goPlan={() => setView('plan')} />}
     </div>

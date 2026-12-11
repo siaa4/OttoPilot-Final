@@ -34,6 +34,10 @@ class Decision(BaseModel):
     decision: str  # accept | decline
 
 
+class Done(BaseModel):
+    done: bool
+
+
 class ChatReq(BaseModel):
     user_id: int
     message: str
@@ -357,6 +361,18 @@ def _settle(trip_id, st, day=None):
             decisions[str(i["item_id"])] = "accepted"
 
 
+@router.post("/trips/{trip_id}/items/{item_id}/done")
+def mark_done(trip_id: int, item_id: int, body: Done):
+    """The trip checklist: ticked off once they've flown, checked in, or actually gone to a stop."""
+    _trip(trip_id)
+    st = state.load(trip_id)
+    done = set(st.get("done_items", []))
+    (done.add if body.done else done.discard)(item_id)
+    st["done_items"] = sorted(done)
+    state.save(trip_id, st)
+    return {"done_items": st["done_items"]}
+
+
 @router.post("/trips/{trip_id}/confirm")
 def confirm(trip_id: int):
     """"I'm good with this itinerary": keep every stop that's left and mark the trip planned."""
@@ -460,6 +476,7 @@ def itinerary_view(trip_id: int):
     it["stay_kind"] = st.get("stay_kind")
     opts = st.get("price_options", {})
     decisions = st.get("decisions", {})
+    done_items = set(st.get("done_items", []))
     days_done = set(st.get("days_done", []))
     # Days show one at a time: everything up to the first day that isn't confirmed yet.
     it["shown_through"] = next((d["day_number"] for d in it["days"] if d["day_number"] not in days_done),
@@ -469,6 +486,7 @@ def itinerary_view(trip_id: int):
         for i in d["items"]:
             i["price_options"] = opts.get(str(i.get("item_id")), [])
             i["decision"] = decisions.get(str(i.get("item_id")))
+            i["done"] = i.get("item_id") in done_items
     it["confirmed"] = bool(st.get("confirmed"))
     images.attach(it)
     geo.attach(it)

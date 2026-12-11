@@ -55,10 +55,36 @@ function TripStart({ place }) {
   )
 }
 
+// Everything's chosen: a quick summary, the PDF, and the way into the trip page.
+function TripReady({ itin, goTrip }) {
+  const t = itin.trip || {}
+  const stops = itin.days.flatMap((d) => d.items).filter((i) => i.item_type !== 'flight' && i.item_type !== 'hotel')
+  const money = (n) => `$${Math.round(n || 0).toLocaleString()}`
+  const fmt = (iso) => (iso ? new Date(String(iso).slice(0, 10) + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '')
+  return (
+    <div className="ready">
+      <span className="ready-tag">✓ Your trip is ready</span>
+      <h3>{t.city}, {fmt(t.start_date)} – {fmt(t.end_date)}</h3>
+      <ul>
+        <li><b>{itin.days.length}</b> days · <b>{stops.length}</b> stops</li>
+        {itin.flight_picks?.there && <li>✈ {itin.flight_picks.there.airline} there{itin.flight_picks.back ? `, ${itin.flight_picks.back.airline} back` : ''}</li>}
+        {itin.stay && <li>🛏 {itin.stay.name}</li>}
+        {itin.budget ? <li>💵 {money(itin.spent)} planned · <b>{money(itin.remaining)}</b> left of {money(itin.budget)}</li> : null}
+      </ul>
+      <div className="ready-actions">
+        <a className="btn btn-ghost" href={`/agent/trips/${t.trip_id}/pdf`} download>📄 Download PDF</a>
+        {goTrip && <button className="btn btn-accent" onClick={goTrip}>See your trip →</button>}
+      </div>
+      <p>Your trip page has each day's plan and a checklist to tick off as you go.</p>
+    </div>
+  )
+}
+
 function TripCards({ itin, goTrip }) {
   const { setChat } = useTrip()
   const d = useDecide((text) => setChat((c) => [...c, { role: 'otto', text }]))
   const plan = (i) => i.item_type !== 'flight' && i.item_type !== 'hotel' // the stay lives in 'Your trip so far'
+  if (itin?.confirmed) return <TripReady itin={itin} goTrip={goTrip} />
   const days = visibleDays((itin?.days || []).filter((d) => d.items.some(plan)), itin?.shown_through)
   if (!days.length) return null
   return (

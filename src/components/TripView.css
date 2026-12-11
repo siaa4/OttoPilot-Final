@@ -107,3 +107,11 @@
   .tv-day aside { position: static; }
   .item-card { break-inside: avoid; }
 }
+
+.tv-check { margin-top: 14px; border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 16px; background: var(--card);
+  display: flex; flex-direction: column; gap: 6px; }
+.tv-check h5 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; display: flex; justify-content: space-between; }
+.tv-check h5 span { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 600; }
+.tv-check label { display: flex; gap: 10px; align-items: center; font-size: 14px; cursor: pointer; }
+.tv-check label input { width: 18px; height: 18px; accent-color: var(--accent); }
+.tv-check label.on span { text-decoration: line-through; color: var(--muted); }
