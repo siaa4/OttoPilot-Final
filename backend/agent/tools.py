@@ -82,32 +82,62 @@ def _search_flights(trip_id, max_price=None):
     return {"options": opts, **_money(trip_id)}
 
 
+def _flight_card(f):
+    """One leg as a listing card (the chat shows these; FlightDetail opens on click)."""
+    when = lambda t: str(t).replace("T", " ")[5:16]
+    stops = "direct" if not f["stops"] else f"{f['stops']} stop{'s' if f['stops'] > 1 else ''}"
+    if f["leg"] == "out":
+        desc = f"Leaves {when(f['departure_time'])} · lands {when(f['arrival_time'])} · Day 1: {f['first_day']}"
+    else:
+        desc = f"Leaves {when(f['departure_time'])} · home {when(f['arrival_time'])} · last day: {f['last_day']}"
+    return {"id": f["option_id"], "name": f"{f['airline']} · {stops}", "price": f["price"], "description": desc,
+            "flight": {k: f.get(k) for k in ("leg", "airline", "stops", "from", "to", "departure_time", "arrival_time",
+                                             "duration_hours", "first_day", "last_day", "booking_url", "source")}}
+
+
 def select_flight(trip_id, option_id):
-    """Also called directly by the API when the user clicks a flight card."""
+    """Pick a flight. F… = flight there (then the flights back are shown); R… = flight back (books both).
+    Also called directly by the API when the user clicks a flight card."""
     st = state.load(trip_id)
-    opt = next((o for o in st["flight_options"] if o["option_id"] == option_id), None)
-    if not opt:
-        return {"error": f"no flight option {option_id}; search first"}
-    for it in q.get_trip_items(trip_id):  # one round trip per trip: drop the old outbound + return
+    option_id = str(option_id).upper()
+    if option_id.startswith("F"):
+        out = next((o for o in st.get("flight_options", []) if o["option_id"] == option_id), None)
+        if not out:
+            return {"error": f"no flight option {option_id}; search first"}
+        t = q.get_trip(trip_id)
+        backs = flights.search_returns(t["departing_from"], t["city"], t["start_date"], t["end_date"], out)
+        st["outbound"], st["return_options"] = out, backs
+        st["pending"] = {"kind": "flight", "leg": "back", "day_number": None,
+                         "prompt": f"Pick your flight back to {out['from']}", "options": [_flight_card(f) for f in backs[:4]]}
+        state.save(trip_id, st)
+        return {"outbound_picked": out, "return_options": backs[:4],
+                "next": "The flights back are now shown to the traveler. Stop and wait for them to pick one, "
+                        "then call select_flight with that R option_id."}
+
+    ret = next((o for o in st.get("return_options", []) if o["option_id"] == option_id), None)
+    out = st.get("outbound")
+    if not ret or not out:
+        return {"error": f"no flight back {option_id}; pick the flight there first"}
+    booking = flights.combine(out, ret)
+    for it in q.get_trip_items(trip_id):  # one round trip per trip: drop any earlier pair
         if it["item_type"] == "flight":
             q.remove_item(trip_id, it["item_id"])
     stops = lambda n: "direct" if not n else f"{n} stop{'s' if n > 1 else ''}"
-    frm, to = opt["route"].replace(" (round trip)", "").split(" -> ")
-    # Outbound on Day 1 carries the whole round-trip price; the flight home on the last day costs $0 so it isn't counted twice.
-    item_id = q.add_flight(trip_id, 1, f"{frm} → {to} (outbound)",
-                           f"{opt['airline']}, {stops(opt['stops'])}, round-trip price", opt["price"],
-                           opt["departure_time"], opt["arrival_time"])
+    # The flight there carries the round-trip price; the flight back costs $0 so it isn't counted twice.
+    item_id = q.add_flight(trip_id, 1, f"{out['from']} → {out['to']} (there)",
+                           f"{out['airline']}, {stops(out['stops'])}, round-trip price", booking["price"],
+                           out["departure_time"], out["arrival_time"])
     if item_id == -1:
-        return {"error": "flight costs more than the whole remaining budget", **_money(trip_id)}
-    last_day = q.get_trip(trip_id).get("num_days") or 1
-    q.add_flight(trip_id, last_day, f"{to} → {frm} (return)",
-                 f"{opt.get('return_airline') or opt['airline']}, {stops(opt.get('return_stops'))}, included in round trip",
-                 0, opt["return_departure_time"], opt.get("return_arrival_time") or "")
+        return {"error": "this round trip costs more than the whole remaining budget", **_money(trip_id)}
+    last = q.get_trip(trip_id).get("num_days") or 1
+    q.add_flight(trip_id, last, f"{ret['from']} → {ret['to']} (back)",
+                 f"{ret['airline']}, {stops(ret['stops'])}, included in round trip", 0,
+                 ret["departure_time"], ret["arrival_time"])
     clear_pending(trip_id)
-    st["shape"] = opt["trip_shape"]
-    st["booking_url"] = opt["booking_url"]
+    st = state.load(trip_id)
+    st["shape"], st["booking_url"] = booking["trip_shape"], booking["booking_url"]
     state.save(trip_id, st)
-    return {"item_id": item_id, "flight": opt, **_money(trip_id)}
+    return {"item_id": item_id, "flight": booking, **_money(trip_id)}
 
 
 def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_day, cost, address="", link="",
@@ -137,25 +167,20 @@ def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_
 def _show_options(trip_id, kind, options, day_number=None, prompt=""):
     """Put listings in front of the traveler (cards with photos + prices) and wait for their pick."""
     st = state.load(trip_id)
+    leg = None
     if kind == "flight":
-        # Flights come from the real search results, so the cards match what select_flight books.
+        # Flights there come from the real search results, so the cards match what select_flight books.
+        # (Flights back are shown by select_flight itself once the flight there is picked.)
         ids = {str(o.get("option_id")) for o in options if isinstance(o, dict)}
         found = [f for f in st.get("flight_options", []) if not ids or f["option_id"] in ids] or st.get("flight_options", [])
-        opts = [{"id": f["option_id"], "name": f"{f['airline']} · {'direct' if not f['stops'] else str(f['stops']) + ' stop'}",
-                 "price": f["price"], "description": f"Out: lands {str(f['arrival_time']).replace('T', ' ')} · "
-                 f"Back: leaves {str(f['return_departure_time']).replace('T', ' ')} · "
-                 f"Day 1: {f['trip_shape']['first_day']}, last day: {f['trip_shape']['last_day']}",
-                 "flight": {k: f.get(k) for k in ("airline", "route", "stops", "departure_time", "arrival_time",
-                                                  "return_departure_time", "return_arrival_time", "return_airline",
-                                                  "return_stops", "return_duration_hours", "duration_hours", "booking_url",
-                                                  "trip_shape", "source")}} for f in found[:4]]
+        opts, leg = [_flight_card(f) for f in found[:4]], "out"
     else:
         opts = [{"id": str(n), "name": str(o.get("name", ""))[:80], "price": float(o.get("price", 0)),
                  "description": str(o.get("description", ""))[:160], "area": str(o.get("area", ""))[:40]}
                 for n, o in enumerate(options[:4]) if isinstance(o, dict) and o.get("name")]
     if not opts:
         return {"error": "no options to show"}
-    st["pending"] = {"kind": kind, "day_number": day_number, "prompt": prompt[:160], "options": opts}
+    st["pending"] = {"kind": kind, "leg": leg, "day_number": day_number, "prompt": prompt[:160], "options": opts}
     state.save(trip_id, st)
     return {"shown": len(opts), "next": "Stop here and wait for the traveler to pick one."}
 
@@ -224,10 +249,11 @@ def _think(trip_id, label, detail):
 
 register_tool("get_trip_overview", "Trip facts, money left, pace, flight shape, and every day's items + energy.",
               {}, _get_trip_overview)
-register_tool("search_flights", "Search round-trip flights for this trip. Returns options with price and trip_shape.",
+register_tool("search_flights", "Search flights THERE for this trip (each priced as the cheapest round trip starting with it).",
               {"max_price": {"type": "number", "description": "Optional price ceiling", "optional": True}},
               _search_flights)
-register_tool("select_flight", "Book the user's chosen flight option into the trip. Only call after the user picks.",
+register_tool("select_flight", "Call with the traveler's pick. F… = flight there: this shows them the flights back, then wait. "
+              "R… = flight back: books the round trip. Only call after the user picks.",
               {"option_id": {"type": "string"}}, select_flight)
 register_tool("add_to_day", "Add a hotel, restaurant or activity to a day. The DB rejects it if it breaks the "
               "money budget, and activities are rejected if they'd exceed that day's energy cap.",

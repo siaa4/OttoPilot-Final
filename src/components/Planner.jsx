@@ -81,7 +81,6 @@ function Planner({ goChat, place }) {
   return (
     <main className="planner">
       <section className="pl-brief">
-        <span className="pill">Plan a trip</span>
         <h1>Where to, and how much <em>energy</em> do you have?</h1>
         <form className="pl-form" onSubmit={start}>
           <label className="pl-field">

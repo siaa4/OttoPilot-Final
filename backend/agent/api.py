@@ -122,7 +122,7 @@ def _trip(trip_id):
 @router.post("/trips/{trip_id}/flights/search")
 def search_flights(trip_id: int, body: FlightSearch = FlightSearch()):
     _trip(trip_id)
-    q.add_step(trip_id, "Looking for flights", "Comparing round trips for your dates.")
+    q.add_step(trip_id, "Looking for flights", "Comparing flights there for your dates.")
     return tools._search_flights(trip_id, body.max_price)
 
 
@@ -132,8 +132,12 @@ def select_flight(trip_id: int, body: FlightPick):
     out = tools.select_flight(trip_id, body.option_id)
     if "error" in out:
         raise HTTPException(400, out["error"])
+    if "flight" not in out:  # picked the flight there; flights back are now showing
+        o = out["outbound_picked"]
+        q.add_step(trip_id, "Flight there picked", f"{o['airline']}, lands {o['arrival_time'].replace('T', ' ')}. Now the flight back.")
+        return out
     shape = out["flight"]["trip_shape"]
-    q.add_step(trip_id, "Flight locked in",
+    q.add_step(trip_id, "Flights locked in",
                f"Day 1 is {shape['first_day'].replace('-', ' ')}, last day is {shape['last_day'].replace('-', ' ')}.")
     return out
 

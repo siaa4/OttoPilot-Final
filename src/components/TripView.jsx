@@ -60,7 +60,7 @@ function TripView({ goChat, goPlan }) {
           <span className="pill">{trip.origin} → {trip.city}</span>
           <h1>{trip.city}{trip.country && trip.country !== trip.city ? <em>, {trip.country}</em> : null}</h1>
           <p>{fmtDate(trip.start)} – {fmtDate(trip.end)} · {days.length} day{days.length === 1 ? '' : 's'}
-            {flight && <> · ✈ {flight.item_name.replace(/\s*\((round trip|outbound)\)/, '')} and back</>}
+            {flight && <> · ✈ {flight.item_name.replace(/\s*\((round trip|outbound|there)\)/, '')} and back</>}
             {hotel && <> · 🛏 {hotel.item_name}</>}
             {trip.vibe && <> · {trip.vibe.includes(':') ? trip.vibe.split(' | ').join(' · ') : `Into ${trip.vibe.toLowerCase()}`}</>}</p>
         </div>

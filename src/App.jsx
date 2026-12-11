@@ -26,7 +26,6 @@ function Nav({ view, setView, onLogout }) {
         <button className={view === 'chat' ? 'on' : ''} onClick={() => setView('chat')}>Ask Otto</button>
       </nav>
       <Account goChat={() => setView('chat')} onLogout={onLogout} />
-      <button className="btn btn-dark sm" onClick={() => setView('plan')}>Plan a trip</button>
     </header>
   )
 }

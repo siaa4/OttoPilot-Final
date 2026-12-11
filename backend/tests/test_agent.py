@@ -40,8 +40,14 @@ def test_full_flow():
     api = TestClient(app)
     opts = api.post(f"/agent/trips/{tid}/flights/search", json={}).json()["options"]
     assert opts and opts == sorted(opts, key=lambda o: o["price"])
+    # Two steps: the flight there shows the flights back; picking one of those books the round trip.
     r = api.post(f"/agent/trips/{tid}/flights/select", json={"option_id": opts[0]["option_id"]}).json()
-    assert r["remaining"] == round(900 - opts[0]["price"], 2)
+    backs = r["return_options"]
+    assert backs and all(b["option_id"].startswith("R") for b in backs)
+    r = api.post(f"/agent/trips/{tid}/flights/select", json={"option_id": backs[0]["option_id"]}).json()
+    assert r["remaining"] == round(900 - backs[0]["price"], 2)
+    legs = [i for i in q.get_trip_items(tid) if i["item_type"] == "flight"]
+    assert [(i["day_number"], i["cost"]) for i in legs] == [(1, backs[0]["price"]), (3, 0)]
 
     fake = FakeClaude([
         ("think", {"label": "Soft landing", "detail": "Late arrival, keeping Day 1 light."}),
@@ -59,7 +65,7 @@ def test_full_flow():
     assert out["reply"] == "Your Lisbon trip is ready."
     assert out["tool_calls"][4]["output"]["error"] in ("over_budget", "too_tiring")  # guarded by DB/energy
     it = api.get(f"/agent/trips/{tid}/itinerary").json()
-    assert len(it["days"]) == 3 and it["remaining"] == round(900 - opts[0]["price"] - 205, 2)
+    assert len(it["days"]) == 3 and it["remaining"] == round(900 - backs[0]["price"] - 205, 2)
     assert any(s["label"] == "Soft landing" for s in api.get(f"/agent/trips/{tid}/steps").json())
 
     # re-plan: chill Day 2 -> cap lowered, the day trip removed
