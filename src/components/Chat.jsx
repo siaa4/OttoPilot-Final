@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, useTrip } from '../trip'
-import ItemCard from './ItemCard'
+import ItemCard, { DecideBar, useDecide } from './ItemCard'
 import Listings, { FlightTicket } from './Listings'
 import TripList from './TripList'
 import Ideas from './Ideas'
@@ -56,6 +56,8 @@ function TripStart({ place }) {
 }
 
 function TripCards({ itin, goTrip }) {
+  const { setChat } = useTrip()
+  const d = useDecide((text) => setChat((c) => [...c, { role: 'otto', text }]))
   const plan = (i) => i.item_type !== 'flight' && i.item_type !== 'hotel' // the stay lives in 'Your trip so far'
   const days = (itin?.days || []).filter((d) => d.items.some(plan))
   if (!days.length) return null
@@ -65,14 +67,15 @@ function TripCards({ itin, goTrip }) {
         {goTrip && <button className="btn btn-dark sm" onClick={goTrip}>Open full trip: map, budget →</button>}
         <Share trip={itin.trip} />
       </div>
-      {days.map((d) => (
-        <div key={d.day_number}>
-          <h4>Day {d.day_number} · ${Number(d.spent).toFixed(0)}</h4>
+      {days.map((day) => (
+        <div key={day.day_number}>
+          <h4>Day {day.day_number} · ${Number(day.spent).toFixed(0)}</h4>
           <div className="chat-trip-row">
-            {d.items.filter(plan).map((i) => <ItemCard key={i.item_id} item={i} />)}
+            {day.items.filter(plan).map((i) => <ItemCard key={i.item_id} item={i} onDecide={d.decide} deciding={d.deciding === i.item_id} />)}
           </div>
         </div>
       ))}
+      <DecideBar itin={itin} d={d} />
     </div>
   )
 }

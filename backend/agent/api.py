@@ -30,6 +30,10 @@ class ReplanReq(BaseModel):
     request: str
 
 
+class Decision(BaseModel):
+    decision: str  # accept | decline
+
+
 class ChatReq(BaseModel):
     user_id: int
     message: str
@@ -290,6 +294,45 @@ def replan(trip_id: int, day: int, body: ReplanReq):
     return {**out, "itinerary": itinerary_view(trip_id)}
 
 
+@router.post("/trips/{trip_id}/items/{item_id}/decide")
+def decide(trip_id: int, item_id: int, body: Decision):
+    """Accept keeps a stop. Decline removes it and Otto suggests a new one in the same spot."""
+    _trip(trip_id)
+    item = next((i for i in q.get_trip_items(trip_id) if i["item_id"] == item_id), None)
+    if not item or item["item_type"] in ("flight", "hotel"):
+        raise HTTPException(404, "no such stop")
+    st = state.load(trip_id)
+    decisions = st.setdefault("decisions", {})
+    st["confirmed"] = False
+    if body.decision == "accept":
+        decisions[str(item_id)] = "accepted"
+        state.save(trip_id, st)
+        return {"reply": "", "itinerary": itinerary_view(trip_id)}
+    if body.decision != "decline":
+        raise HTTPException(400, "decision must be accept or decline")
+    st.setdefault("declined", []).append(item["item_name"])
+    decisions.pop(str(item_id), None)
+    state.save(trip_id, st)
+    q.remove_item(trip_id, item_id)
+    out = loop.replace_item(trip_id, item, st["declined"])
+    return {**out, "itinerary": itinerary_view(trip_id)}
+
+
+@router.post("/trips/{trip_id}/confirm")
+def confirm(trip_id: int):
+    """"I'm good with this itinerary": keep every stop that's left and mark the trip planned."""
+    _trip(trip_id)
+    st = state.load(trip_id)
+    decisions = st.setdefault("decisions", {})
+    for i in q.get_trip_items(trip_id):
+        if i["item_type"] not in ("flight", "hotel"):
+            decisions[str(i["item_id"])] = "accepted"
+    st["confirmed"] = True
+    state.save(trip_id, st)
+    q.finalize_trip(trip_id, st.get("booking_url") or "")
+    return {"itinerary": itinerary_view(trip_id)}
+
+
 @router.post("/trips/{trip_id}/chat")
 def chat(trip_id: int, body: ChatReq):
     _trip(trip_id)
@@ -361,9 +404,12 @@ def itinerary_view(trip_id: int):
                        for d in it["days"] for i in d["items"] if i["item_type"] == "hotel"), None)
     it["stay_kind"] = st.get("stay_kind")
     opts = st.get("price_options", {})
+    decisions = st.get("decisions", {})
     for d in it["days"]:
         for i in d["items"]:
             i["price_options"] = opts.get(str(i.get("item_id")), [])
+            i["decision"] = decisions.get(str(i.get("item_id")))
+    it["confirmed"] = bool(st.get("confirmed"))
     images.attach(it)
     geo.attach(it)
     t = it["trip"]

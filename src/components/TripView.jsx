@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Share from './Share'
 import { api, useTrip } from '../trip'
-import ItemCard from './ItemCard'
+import ItemCard, { DecideBar, useDecide } from './ItemCard'
 import TripMap from './TripMap'
 import BudgetView from './BudgetView'
 import './TripView.css'
@@ -18,6 +18,7 @@ function TripView({ goChat, goPlan }) {
   const [tab, setTab] = useState('itinerary')
   const [busy, setBusy] = useState(0)
   const [err, setErr] = useState('')
+  const decider = useDecide((text) => setChat((c) => [...c, { role: 'otto', text }]))
 
   useEffect(() => {
     if (trip) api(`/agent/trips/${trip.trip_id}/itinerary`).then(setItin).catch(() => {})
@@ -106,7 +107,8 @@ function TripView({ goChat, goPlan }) {
       ) : (
         <>
           <section className={'tv-panel print-show' + (tab === 'itinerary' ? '' : ' hide')}>
-            {days.map((d) => <DayBlock key={d.day_number} d={d} busy={busy === d.day_number} disabled={!!busy} onReplan={replan} />)}
+            {days.map((d) => <DayBlock key={d.day_number} d={d} busy={busy === d.day_number} disabled={!!busy} onReplan={replan} decider={decider} />)}
+            <DecideBar itin={itin} d={decider} />
           </section>
           {tab === 'map' && <section className="tv-panel"><TripMap itin={itin} /></section>}
           {tab === 'budget' && <section className="tv-panel"><BudgetView itin={itin} /></section>}
@@ -116,7 +118,7 @@ function TripView({ goChat, goPlan }) {
   )
 }
 
-function DayBlock({ d, busy, disabled, onReplan }) {
+function DayBlock({ d, busy, disabled, onReplan, decider }) {
   const [req, setReq] = useState('')
   const items = d.items.filter((i) => i.item_type !== 'flight' && i.item_type !== 'hotel') // stay shown up top
   return (
@@ -137,7 +139,7 @@ function DayBlock({ d, busy, disabled, onReplan }) {
       </aside>
       <div>
         <div className="tv-items">
-          {items.length ? items.map((i) => <ItemCard key={i.item_id} item={i} />) : <p className="pl-muted">Rest day. Nothing planned.</p>}
+          {items.length ? items.map((i) => <ItemCard key={i.item_id} item={i} onDecide={decider.decide} deciding={decider.deciding === i.item_id} />) : <p className="pl-muted">Rest day. Nothing planned.</p>}
         </div>
         <form className="pl-replan no-print" onSubmit={(e) => { e.preventDefault(); onReplan(d.day_number, req || 'make it less demanding'); setReq('') }}>
           <input value={req} onChange={(e) => setReq(e.target.value)} placeholder={`Change Day ${d.day_number}… e.g. "it's raining" or "make it chill"`} />

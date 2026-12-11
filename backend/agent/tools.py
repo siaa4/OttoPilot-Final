@@ -185,6 +185,10 @@ def _add_to_day(trip_id, day_number, item_type, item_name, description, time_of_
     if item_type == "activity" and before["energy_cap"] is not None and projected > before["energy_cap"]:
         return {"error": "too_tiring", "detail": f"Day {day_number} would hit energy {projected}/{before['energy_cap']}. "
                 "Pick something gentler, another day, or remove something.", "day": before}
+    # Only keep links that came from a real listing; the model can make up URLs that look right but go nowhere.
+    # Without one, the place page finds the real Google Maps record by name.
+    real = {s.get("link") for s in state.load(trip_id).get("stay_options", []) if s.get("link")}
+    link = link if link in real else ""
     item_id = q.add_item(trip_id, day_number, item_type, item_name, description, time_of_day, float(cost), address, link)
     if item_id != -1:
         clear_pending(trip_id)

@@ -28,3 +28,21 @@
   background: #e8f6ec; padding: 2px 8px; border-radius: 99px; }
 .item-card.clickable { cursor: pointer; transition: transform .15s, border-color .15s; }
 .item-card.clickable:hover { transform: translateY(-2px); }
+
+/* accept / decline each stop */
+.item-decide { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.item-decide button { flex: 1; font: inherit; font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 99px;
+  cursor: pointer; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); }
+.item-decide button.accept { background: var(--ink); color: #fff; border-color: var(--ink); }
+.item-decide button.decline:hover { border-color: #c0392b; color: #c0392b; }
+.item-decide button:disabled { opacity: .5; cursor: default; }
+.item-kept { flex: 1; font-size: 12px; font-weight: 800; color: #1f7a3d; }
+.item-swapping { font-size: 12px; color: var(--muted); }
+.item-card.accepted { border-color: #1f7a3d; }
+
+/* "I'm good with this itinerary" */
+.decide-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card); }
+.decide-bar p { margin: 0; font-size: 14px; }
+.decide-bar p small { display: block; color: var(--muted); font-size: 12px; }
+.decide-bar.done { border-color: #1f7a3d; }

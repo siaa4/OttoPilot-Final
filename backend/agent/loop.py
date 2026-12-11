@@ -167,6 +167,21 @@ def replan_day(trip_id, day_number, request, client=None) -> dict:
         f"5. Reply with what changed and why, in 2-3 sentences. Don't touch other days."), client=client)
 
 
+def replace_item(trip_id, item, declined, client=None) -> dict:
+    """The traveler declined one stop: swap it for one new suggestion in the same spot."""
+    day, slot = item["day_number"] or 1, item.get("time_of_day") or "afternoon"
+    kind = "restaurant" if item["item_type"] == "restaurant" else "activity"
+    q.add_step(trip_id, f"Swapping a Day {day} pick", f"They passed on {item['item_name']}.")
+    avoid = "; ".join(declined[-15:])
+    return run(trip_id, (
+        f"The traveler declined \"{item['item_name']}\" on Day {day} ({slot}). It has already been removed.\n"
+        f"1. get_day {day} and get_remaining_budget. 2. Add exactly ONE new {kind} on Day {day} at time_of_day "
+        f"'{slot}' with add_to_day: a real, well-known place in the city that fits their vibe, food picks and the "
+        f"money left. Never suggest any of these (they said no): {avoid}. Don't pass a link. "
+        f"3. Don't change anything else. Reply in one short sentence naming the new pick and why it fits."),
+        client=client, tool_names=["get_day", "get_remaining_budget", "add_to_day", "think"])
+
+
 def chat(user_id, trip_id, message, client=None) -> dict:
     past = [m for m in q.get_messages(user_id) if m.get("trip_id") == trip_id][-20:]
     history = [{"role": "user" if m["sender"] == "user" else "assistant", "content": m["content"]} for m in past]
