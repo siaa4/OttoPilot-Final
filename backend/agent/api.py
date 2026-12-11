@@ -234,6 +234,12 @@ def trip_ideas(trip_id: int, body: IdeasReq = IdeasReq()):
     _trip(trip_id)
     st = state.load(trip_id)
     if st.get("ideas") and not body.refresh:
+        # Re-check saved ideas' photos so old look-alike pictures (from before photos had to match) go away.
+        city = q.get_trip(trip_id)["city"]
+        for i in st["ideas"]:
+            i["image"] = images.photo(i["name"], city)
+        images.unique(st["ideas"])
+        state.save(trip_id, st)
         return st["ideas"]
     q.add_step(trip_id, "Finding ideas", "Top things to do that match what you like.")
     return ideas.generate(trip_id, loop._client())

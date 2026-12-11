@@ -32,7 +32,20 @@ def _save():
         json.dump(_cache, f)
 
 
-def _lookup(query: str):
+_STOP = {"the", "a", "of", "de", "do", "da", "dos", "das", "and", "e", "la", "le", "el", "in", "at", "lisboa", "lisbon"}
+
+
+def _words(text: str) -> set:
+    return {w for w in re.findall(r"[a-z0-9à-ÿ]+", text.lower()) if len(w) > 2 and w not in _STOP}
+
+
+def _matches(name: str, title: str) -> bool:
+    """Only use a photo whose article is about this place. 'Cervejaria O Frade' must not get 'Time Out Market'."""
+    want, got = _words(name), _words(title)
+    return bool(want) and len(want & got) >= max(1, (len(want) + 1) // 2)
+
+
+def _lookup(query: str, name: str | None = None):
     """Returns a URL, None (no photo exists), or 'busy' (rate-limited / network trouble: try later)."""
     global _cooldown_until
     if time.time() < _cooldown_until:
@@ -47,7 +60,7 @@ def _lookup(query: str):
             return "busy"
         pages = sorted((r.json().get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
         for p in pages:
-            if p.get("thumbnail", {}).get("source"):
+            if p.get("thumbnail", {}).get("source") and (name is None or _matches(name, p.get("title", ""))):
                 return p["thumbnail"]["source"]
         return None
     except (requests.RequestException, ValueError):
@@ -63,19 +76,19 @@ def _clean(name: str) -> str:
 
 def photo(name: str, city: str) -> str | None:
     name = _clean(name)
-    key = f"{name}|{city}".lower()
+    key = f"v2|{name}|{city}".lower()  # v2: photos must match the place (old cache had look-alikes)
     with _lock:
         if key in _cache:
             return _cache[key]
     # Network lookups happen outside the lock so many photos can load at once.
     url = None
-    for q in (f"{name} {city}", city):  # the place itself, then the city so a card is never blank
+    for q in (f"{name} {city}",):  # the place itself only: a wrong photo is worse than none
         ckey = f"{q}|".lower() if q == city else None
         with _lock:
             cached = ckey and ckey in _cache
             url = _cache.get(ckey) if cached else None
         if not cached:
-            url = _lookup(q)
+            url = _lookup(q, name)
             if url == "busy":
                 return None  # don't cache; next refresh tries again
             if ckey:
@@ -96,4 +109,18 @@ def attach(itinerary: dict) -> dict:
     with ThreadPoolExecutor(max_workers=8) as pool:  # fetch every photo at the same time
         for i, img in zip(items, pool.map(lambda i: photo(i["item_name"], city), items)):
             i["image"] = img
+    unique(items)
     return itinerary
+
+
+def unique(cards: list) -> list:
+    """No photo twice: if two different places got the same picture, neither keeps it."""
+    seen = {}
+    for c in cards:
+        if c.get("image"):
+            seen.setdefault(c["image"], []).append(c)
+    for img, group in seen.items():
+        if len({(g.get("item_name") or g.get("name") or "").lower() for g in group}) > 1:
+            for g in group:
+                g["image"] = None
+    return cards

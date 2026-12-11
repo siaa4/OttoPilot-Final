@@ -61,6 +61,7 @@ def generate(trip_id, client):
     with ThreadPoolExecutor(max_workers=8) as pool:
         for idea, img in zip(ideas, pool.map(lambda i: images.photo(i["name"], t["city"]), ideas)):
             idea["image"] = img
+    images.unique(ideas)
     st = state.load(trip_id)
     st["ideas"] = ideas
     state.save(trip_id, st)
