@@ -72,9 +72,7 @@ function TripReady({ itin, goTrip }) {
         {itin.budget ? <li>💵 {money(itin.spent)} planned · <b>{money(itin.remaining)}</b> left of {money(itin.budget)}</li> : null}
       </ul>
       {goTrip && <button className="btn btn-accent ready-see" onClick={goTrip}>See your trip →</button>}
-      <div className="ready-actions">
-        <a className="btn btn-ghost" href={`/agent/trips/${t.trip_id}/pdf`} download>📄 Download PDF</a>
-      </div>
+      <a className="btn btn-ghost ready-see" href={`/agent/trips/${t.trip_id}/pdf`} download>📄 Download PDF</a>
       <p>Your trip page has each day's plan and a checklist to tick off as you go.</p>
     </div></div>
   )
