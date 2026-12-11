@@ -72,14 +72,19 @@ export function TripProvider({ children }) {
     setThinking(false)
   }
 
-  // Reopen a saved trip (a row from GET /agent/users/{id}/trips).
-  function openTrip(row) {
+  // Reopen a saved trip (a row from GET /agent/users/{id}/trips), with its chat history.
+  async function openTrip(row) {
     setItin(null)
     setChat([])
     setTrip({
       trip_id: row.trip_id, user_id: row.user_id, origin: row.departing_from, city: row.city,
       country: row.country, start: row.start_date, end: row.end_date, budget: Number(row.budget), vibe: row.vibe,
     })
+    api(`/agent/trips/${row.trip_id}/itinerary`).then(setItin).catch(() => {})
+    try {
+      const msgs = await api(`/agent/trips/${row.trip_id}/messages`)
+      setChat(msgs.map((m) => ({ role: m.sender === 'user' ? 'user' : 'otto', text: m.content })))
+    } catch { /* no history yet */ }
   }
 
   return (

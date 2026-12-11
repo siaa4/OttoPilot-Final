@@ -1,0 +1,10 @@
+.tl { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.tl.compact { grid-template-columns: 1fr; gap: 6px; }
+.tl-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; border: 1.5px solid var(--line); background: var(--card); border-radius: 16px; padding: 14px 16px; cursor: pointer; transition: border-color .15s; }
+.tl-item:hover, .tl-item.on { border-color: var(--ink); }
+.tl-item b { font-size: 16px; }
+.tl-item span { font-size: 13px; color: var(--muted); }
+.tl-status { font-size: 11px !important; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.tl-status.planned { color: var(--accent) !important; }
+.tl.compact .tl-item { padding: 10px 12px; border-radius: 12px; }
+.tl-empty { color: var(--muted); font-size: 14px; }

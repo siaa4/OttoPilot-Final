@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTrip } from '../trip'
 import ItemCard from './ItemCard'
 import Listings from './Listings'
+import TripList from './TripList'
 import PlaceInput from './PlaceInput'
 import DateInput from './DateInput'
 import { loadAirports, searchAirports } from '../airports'
@@ -71,7 +72,7 @@ function TripCards({ itin, goTrip }) {
 }
 
 function Chat({ goPlan, goTrip, place, onClose }) {
-  const { trip, itin, chat: msgs, ask, thinking: busy } = useTrip()
+  const { trip, itin, chat: msgs, ask, thinking: busy, user } = useTrip()
   const [input, setInput] = useState('')
   const endRef = useRef(null)
 
@@ -88,10 +89,15 @@ function Chat({ goPlan, goTrip, place, onClose }) {
     <div className="chat-shell">
       <aside className="side">
         <button className="new" onClick={goPlan}>＋ New trip</button>
-        <p className="side-label">Current trip</p>
-        {trip
-          ? <button className="side-item on">{trip.city} · {trip.start} → {trip.end}</button>
-          : <p className="side-label">None yet</p>}
+        {user ? <>
+          <p className="side-label">Your trips</p>
+          <TripList compact empty="None yet" />
+        </> : <>
+          <p className="side-label">Current trip</p>
+          {trip
+            ? <button className="side-item on">{trip.city} · {trip.start} → {trip.end}</button>
+            : <p className="side-label">None yet</p>}
+        </>}
         <div className="side-foot">Otto plans around money <em>and</em> energy.</div>
       </aside>
 

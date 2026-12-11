@@ -6,7 +6,7 @@ import './Account.css'
 const fmt = (s) => s ? new Date(s + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
 
 // Nav button: "Log in" for guests; the traveler's name, saved trips and log out once signed in.
-export default function Account({ goTrip }) {
+export default function Account({ goChat }) {
   const { user, setUser, openTrip, trip } = useTrip()
   const [open, setOpen] = useState(false)
   const [trips, setTrips] = useState([])
@@ -39,7 +39,7 @@ export default function Account({ goTrip }) {
           {!trips.length && <p className="acct-empty">No saved trips yet. Plan one and it shows up here.</p>}
           {trips.map((t) => (
             <div key={t.trip_id} className={'acct-trip' + (t.trip_id === trip?.trip_id ? ' on' : '')}>
-              <button onClick={() => { openTrip(t); setOpen(false); goTrip() }}>
+              <button onClick={async () => { await openTrip(t); setOpen(false); goChat() }}>
                 <b>{t.city}</b>
                 <span>{fmt(t.start_date)} – {fmt(t.end_date)} · {t.status === 'planned' ? 'Planned' : 'Draft'}</span>
               </button>

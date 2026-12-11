@@ -25,7 +25,7 @@ function Nav({ view, setView }) {
         <button className={view === 'stays' ? 'on' : ''} onClick={() => setView('stays')}>Stays</button>
         <button className={view === 'chat' ? 'on' : ''} onClick={() => setView('chat')}>Ask Otto</button>
       </nav>
-      <Account goTrip={() => setView('trip')} />
+      <Account goChat={() => setView('chat')} />
       <button className="btn btn-dark sm" onClick={() => setView('plan')}>Plan a trip</button>
     </header>
   )
@@ -40,7 +40,7 @@ function App() {
     <div className={'app view-' + view}>
       <Nav view={view} setView={setView} />
       {view === 'home' && <Landing onLaunch={(p) => { setPlace(p); setView('plan') }} />}
-      {view === 'plan' && <Planner place={place} goChat={() => setView('chat')} goTrip={() => setView('trip')} />}
+      {view === 'plan' && <Planner place={place} goChat={() => setView('chat')} />}
       {view === 'stays' && <main className="page"><StaySearch goChat={() => setView('chat')} goPlan={() => setView('plan')} /></main>}
       {view === 'chat' && <Chat goPlan={() => setView('plan')} goTrip={() => setView('trip')} />}
       {view === 'trip' && <TripView goChat={() => setView('chat')} goPlan={() => setView('plan')} />}

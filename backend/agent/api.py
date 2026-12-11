@@ -173,6 +173,13 @@ def kickoff(trip_id: int, body: Kickoff):
     return {**out, "itinerary": itinerary_view(trip_id)}
 
 
+@router.get("/trips/{trip_id}/messages")
+def trip_messages(trip_id: int):
+    """This trip's chat with Otto, oldest first, so a reopened trip shows its conversation."""
+    t = _trip(trip_id)
+    return [m for m in q.get_messages(t["user_id"]) if m.get("trip_id") == trip_id]
+
+
 @router.get("/trips/{trip_id}/itinerary")
 def itinerary_view(trip_id: int):
     st = state.load(trip_id)

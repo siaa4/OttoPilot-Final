@@ -156,7 +156,8 @@ Call get_trip_overview first. Then greet them in one warm line that mentions whe
 and ask a short numbered set of questions (4-6) you need before planning, for example: total budget in USD
 (if it's 0), who's coming, what they're into (food, nightlife, nature, museums…), pace (chill / balanced / packed),
 where they'd like to stay (hostel, boutique, luxury), and anything to avoid (diet, mobility).
-Skip questions the trip already answers. Don't plan or add anything yet."""
+Skip questions the trip already answers: the vibe already holds what they're into, the activities and food
+they like, and their notes, so don't ask about those again (you can confirm them in a few words). Don't plan or add anything yet."""
 
 
 def kickoff(user_id, trip_id, client=None) -> dict:
