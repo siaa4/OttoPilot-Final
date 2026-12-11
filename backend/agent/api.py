@@ -236,8 +236,10 @@ def trip_ideas(trip_id: int, body: IdeasReq = IdeasReq()):
     if st.get("ideas") and not body.refresh:
         # Re-check saved ideas' photos so old look-alike pictures (from before photos had to match) go away.
         city = q.get_trip(trip_id)["city"]
-        for i in st["ideas"]:
-            i["image"] = images.photo(i["name"], city)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for i, img in zip(st["ideas"], pool.map(lambda i: images.photo(i["name"], city), st["ideas"])):
+                i["image"] = img
         images.unique(st["ideas"])
         state.save(trip_id, st)
         return st["ideas"]
