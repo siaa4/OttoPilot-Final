@@ -70,19 +70,15 @@
 
 .chat-trip-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 
-/* Picked flights as big cards */
-.picks { margin: 4px 0 8px 46px; display: flex; flex-direction: column; gap: 10px; }
-.picks h4 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; }
-.picks-row { display: flex; gap: 14px; flex-wrap: wrap; }
-.pick { flex: 1 1 320px; max-width: 420px; background: var(--card); border: 2px solid var(--accent); border-radius: 20px; padding: 18px 20px;
-  display: flex; flex-direction: column; gap: 6px; box-shadow: 0 16px 40px -24px rgba(255,90,54,.6); }
-.pick > b { font-size: 20px; }
-.pick-tag { align-self: flex-start; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: #fff; background: var(--accent); padding: 3px 10px; border-radius: 99px; }
-.pick .ticket-end b { font-size: 24px !important; }
-.pick-price { font-size: 22px; font-weight: 800; margin-top: 4px; }
-.pick-price small { font-size: 12px; font-weight: 600; color: var(--muted); }
-
-.stay-ask .bubble p { margin: 0 0 10px; }
-.stay-ask-btns { display: flex; gap: 10px; flex-wrap: wrap; }
-.stay-ask-btns .btn { font-size: 16px; padding: 12px 20px; }
-.stay-ask small { display: block; margin-top: 8px; color: var(--muted); }
+/* Pinned summary of picks at the top of the chat */
+.sofar { position: sticky; top: 0; z-index: 5; background: var(--bg, #f6f4ef); border-bottom: 1px solid var(--line); padding: 12px 20px 14px; }
+.sofar-label { display: block; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+.sofar-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+.sofar .pick { flex: 0 0 300px; background: var(--card); border: 2px solid var(--accent); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.sofar .pick.empty { border-style: dashed; border-color: var(--line); color: var(--muted); font-size: 14px; font-weight: 600; justify-content: center; align-items: center; flex-basis: 200px; }
+.sofar .pick.stay b { font-size: 16px; }
+.sofar .pick.stay a { font-size: 13px; color: var(--accent); font-weight: 700; }
+.pick-tag { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #fff; background: var(--accent); padding: 3px 10px; border-radius: 99px; }
+.sofar .ticket { margin-top: 0; gap: 2px; }
+.sofar .ticket-end b { font-size: 18px !important; }
+.sofar .ticket-note, .sofar .ticket-date { font-size: 12px !important; }

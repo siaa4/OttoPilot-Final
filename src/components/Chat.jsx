@@ -77,27 +77,32 @@ function TripCards({ itin, goTrip }) {
 // Flight picks carry an option code (F5, R2) so Otto knows exactly which one; people don't need to see it.
 const clean = (t) => String(t || '').replace(/\s*\((?:option\s+)?[FR]\d+\)/gi, '').replace(/\b(?:option\s+)[FR]\d+\b/gi, 'that one')
 
-// The flights the traveler picked, as big cards (shown as soon as the flight there is chosen).
-function FlightPicks({ picks }) {
+// Pinned at the top of the chat: what's been picked so far (flight there, flight back, stay).
+function TripSoFar({ itin }) {
+  const picks = itin?.flight_picks
   if (!picks?.there) return null
   const money = (n) => `$${Math.round(n || 0).toLocaleString()}`
   return (
-    <div className="picks">
-      <h4>{picks.booked ? 'Your flights' : 'Your flight there'}</h4>
-      <div className="picks-row">
+    <div className="sofar">
+      <span className="sofar-label">Your trip so far</span>
+      <div className="sofar-row">
         <article className="pick">
-          <span className="pick-tag">✈ There</span>
-          <b>{picks.there.airline}</b>
+          <span className="pick-tag">✈ There · {picks.there.airline}</span>
           <FlightTicket f={{ ...picks.there, leg: 'out' }} />
         </article>
-        {picks.back && (
+        {picks.back ? (
           <article className="pick">
-            <span className="pick-tag">✈ Back</span>
-            <b>{picks.back.airline}</b>
+            <span className="pick-tag">✈ Back · {picks.back.airline} · {money(picks.back.price)} round trip</span>
             <FlightTicket f={picks.back} />
-            <div className="pick-price">{money(picks.back.price)} <small>round trip</small></div>
           </article>
-        )}
+        ) : <article className="pick empty">Flight back: pick one below</article>}
+        {picks.booked && (itin.stay ? (
+          <article className="pick stay">
+            <span className="pick-tag">🛏 Stay · {money(itin.stay.cost)}</span>
+            <b>{itin.stay.name}</b>
+            {itin.stay.link && <a href={itin.stay.link} target="_blank" rel="noreferrer">Open listing ↗</a>}
+          </article>
+        ) : <article className="pick empty">Place to stay: choose below</article>)}
       </div>
     </div>
   )
@@ -197,6 +202,7 @@ function Chat({ goPlan, goTrip, place, onClose }) {
       </aside>
 
       <section className="convo">
+        <TripSoFar itin={itin} />
         {onClose && <button className="close" onClick={onClose} aria-label="Close">✕</button>}
         <div className="stream">
           {msgs.length === 0 && !(trip && busy) ? (
@@ -217,7 +223,6 @@ function Chat({ goPlan, goTrip, place, onClose }) {
             ))
           )}
           <TripCards itin={itin} goTrip={goTrip} />
-          <FlightPicks picks={itin?.flight_picks} />
           {askStay && <StayChooser onChoose={chooseStayKind} busy={picking} />}
           {!busy && <Listings pending={itin?.pending} onPick={send} onPickFlight={pickFlight} onPickStay={pickStay} disabled={busy || picking} />}
           {busy && <div className="msg otto"><div className="avatar">✈</div><div className="bubble typing"><i /><i /><i /></div></div>}
