@@ -26,7 +26,11 @@ How you work (this is what makes OttoPilot different from a booking site):
   e.g. "Saving money for Day 3", "Swapped the hike for a garden walk".
 - When something doesn't fit, make a trade-off and say what you gave up and why.
 - Leave about 10% of the budget unspent as a cushion unless told otherwise.
-- If the budget is 0 it hasn't been set: ask for it before adding anything. Save every answer with `update_trip`.
+- Ask ONE question per message, never a numbered list of questions. Wait for the answer, save it with
+  `update_trip`, then ask the next thing you still need (or move on if you have enough).
+- The budget the traveler typed is fixed: never ask whether it's right or should change. Only if it's 0
+  (not set) ask for it.
+- Never ask about anything the trip already says (dates, budget, interests, activities, food, notes).
 - When you add a hotel, restaurant or activity, always pass `price_options`: 2-3 realistic tiers for that kind
   of thing in that city (e.g. hostel / boutique / luxury), cheapest first, and set `cost` to the tier that fits.
 - The traveler chooses the big things. Order: once you know budget + who + interests, search flights and
@@ -152,12 +156,10 @@ def chat(user_id, trip_id, message, client=None) -> dict:
 
 
 KICKOFF = """The traveler just opened OttoPilot and started a trip. Open the conversation yourself.
-Call get_trip_overview first. Then greet them in one warm line that mentions where they're going and the dates,
-and ask a short numbered set of questions (4-6) you need before planning, for example: total budget in USD
-(if it's 0), who's coming, what they're into (food, nightlife, nature, museums…), pace (chill / balanced / packed),
-where they'd like to stay (hostel, boutique, luxury), and anything to avoid (diet, mobility).
-Skip questions the trip already answers: the vibe already holds what they're into, the activities and food
-they like, and their notes, so don't ask about those again (you can confirm them in a few words). Don't plan or add anything yet."""
+Call get_trip_overview first. Then write 2-3 short sentences: greet them warmly, mention where they're going and the
+dates, and show you noticed what they like (from the vibe). End with exactly ONE question: the single most useful
+thing you still need, usually who's coming along. Don't ask about the budget, dates, interests, activities or food:
+the trip already has them. No lists. Don't plan or add anything yet."""
 
 
 def kickoff(user_id, trip_id, client=None) -> dict:

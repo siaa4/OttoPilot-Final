@@ -4,8 +4,8 @@ import Chat from './components/Chat'
 import Planner from './components/Planner'
 import Landing from './components/Landing'
 import TripView from './components/TripView'
-import Account from './components/Account'
-import { TripProvider } from './trip'
+import Account, { AuthModal } from './components/Account'
+import { TripProvider, useTrip } from './trip'
 import { loadAirports } from './airports'
 
 // Warm the airport list in the background so the From/To dropdowns are instant.
@@ -31,13 +31,24 @@ function Nav({ view, setView }) {
   )
 }
 
+// Shown once, when someone opens the app logged out: sign up / log in, or continue as a guest.
+function Welcome({ onDone }) {
+  const { user, setUser } = useTrip()
+  if (user) return null
+  return <AuthModal gate onClose={onDone} onDone={(u) => { setUser(u); onDone() }} />
+}
+
 function App() {
   const [view, setViewRaw] = useState(location.hash.slice(1) || 'home')
   const [place, setPlace] = useState(null)
+  // First visit: ask them to sign up (or log in) before the landing page.
+  const [welcomed, setWelcomed] = useState(() => !!localStorage.getItem('otto.welcomed'))
+  const welcome = () => { localStorage.setItem('otto.welcomed', '1'); setWelcomed(true) }
   const setView = (v) => { location.hash = v; setViewRaw(v); window.scrollTo(0, 0) }
   return (
     <TripProvider>
     <div className={'app view-' + view}>
+      {!welcomed && <Welcome onDone={welcome} />}
       <Nav view={view} setView={setView} />
       {view === 'home' && <Landing onLaunch={(p) => { setPlace(p); setView('plan') }} />}
       {view === 'plan' && <Planner place={place} goChat={() => setView('chat')} />}

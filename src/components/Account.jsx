@@ -17,7 +17,7 @@ export default function Account({ goChat }) {
 
   if (!user) return (
     <>
-      <button className="btn btn-ghost sm" onClick={() => setOpen(true)}>Log in</button>
+      <button className="btn btn-ghost sm" onClick={() => setOpen(true)}>Log in / Sign up</button>
       {open && <AuthModal onClose={() => setOpen(false)} onDone={(u) => { setUser(u); setOpen(false) }} />}
     </>
   )
@@ -53,8 +53,9 @@ export default function Account({ goChat }) {
   )
 }
 
-function AuthModal({ onClose, onDone }) {
-  const [mode, setMode] = useState('login')
+// gate = the welcome screen shown when the app opens: sign up first, no close button, guest link at the bottom.
+export function AuthModal({ onClose, onDone, gate = false }) {
+  const [mode, setMode] = useState(gate ? 'signup' : 'login')
   const [f, setF] = useState({ name: '', email: '', password: '' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -71,11 +72,12 @@ function AuthModal({ onClose, onDone }) {
 
   // Portal: the sticky nav's backdrop-filter would otherwise trap this fixed overlay.
   return createPortal(
-    <div className="auth-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={'auth-back' + (gate ? ' gate' : '')} onClick={(e) => !gate && e.target === e.currentTarget && onClose()}>
       <form className="auth" onSubmit={submit}>
-        <button type="button" className="auth-close" onClick={onClose} aria-label="Close">×</button>
-        <h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
-        <p>Save your trips and come back to them anytime.</p>
+        {!gate && <button type="button" className="auth-close" onClick={onClose} aria-label="Close">×</button>}
+        {gate && <div className="auth-logo">✈ OttoPilot</div>}
+        <h2>{mode === 'login' ? 'Welcome back' : gate ? 'Meet Otto, your trip planner' : 'Create your account'}</h2>
+        <p>{gate && mode === 'signup' ? 'Make an account so Otto remembers every trip and chat.' : 'Save your trips and come back to them anytime.'}</p>
         {mode === 'signup' && <label><span>Name</span><input required value={f.name} onChange={set('name')} autoFocus /></label>}
         <label><span>Email</span><input required type="email" value={f.email} onChange={set('email')} autoFocus={mode === 'login'} /></label>
         <label><span>Password</span><input required type="password" minLength={6} value={f.password} onChange={set('password')} /></label>
@@ -84,6 +86,7 @@ function AuthModal({ onClose, onDone }) {
         <button type="button" className="auth-switch" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setErr('') }}>
           {mode === 'login' ? "New here? Create an account" : 'Have an account? Log in'}
         </button>
+        {gate && <button type="button" className="auth-guest" onClick={onClose}>Continue as guest</button>}
       </form>
     </div>,
     document.body,

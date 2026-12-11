@@ -29,3 +29,8 @@
 .auth-err { color: #c0341d; font-weight: 600; margin: 0; }
 .auth-close { position: absolute; top: 12px; right: 14px; border: 0; background: none; font-size: 24px; color: var(--muted); }
 .auth-switch { border: 0; background: none; color: var(--accent); font-weight: 600; }
+
+/* Welcome gate: full screen when the app first opens */
+.auth-back.gate { background: var(--ink, #111); backdrop-filter: none; }
+.auth-logo { font-weight: 800; font-size: 18px; margin-bottom: 6px; }
+.auth-guest { background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; cursor: pointer; margin-top: 2px; }
