@@ -7,6 +7,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 import './Planner.css'
 
 const money = (n) => `$${Number(n || 0).toFixed(0)}`
+const INTERESTS = ['Food & drink', 'History', 'Art & museums', 'Nature', 'Beaches', 'Nightlife', 'Shopping', 'Hidden gems']
 const PACES = [
   { id: 'chill', label: 'Chill', note: 'Slow mornings, one big thing a day' },
   { id: 'balanced', label: 'Balanced', note: 'A bit of everything' },
@@ -18,6 +19,7 @@ function Planner({ goChat, goTrip }) {
   const [form, setForm] = useState({
     origin: '', city: '', start: '', end: '', budget: '',
   })
+  const [likes, setLikes] = useState([]) // interests → the trip's vibe
   const [flights, setFlights] = useState([])
   const [picked, setPicked] = useState(null)
   const [pace, setPace] = useState('balanced')
@@ -56,7 +58,7 @@ function Planner({ goChat, goTrip }) {
     if (from && to && (!form.start || !form.end)) { setErr('Add your travel dates.'); return }
     if (!from || !to) { setErr(`Pick ${!from ? 'your departure airport' : 'your destination airport'} from the list.`); return }
     run('flights', async () => {
-      const t = await createTrip({ ...form, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country, budget: Number(form.budget) })
+      const t = await createTrip({ ...form, origin: `${from.city || from.name} (${from.code})`, city: to.city || to.name, country: to.country, budget: Number(form.budget), vibe: likes.join(', ') })
       setSteps([]); setPicked(null); lastStep.current = 0
       const f = await api(`/agent/trips/${t.trip_id}/flights/search`, {})
       setFlights(f.options || [])
@@ -109,6 +111,13 @@ function Planner({ goChat, goTrip }) {
             {busy === 'flights' ? 'Searching…' : trip ? 'Start over →' : 'Find flights →'}
           </button>
         </form>
+        <div className="pl-likes" role="group" aria-label="What are you into?">
+          <span>What are you into?</span>
+          {INTERESTS.map((x) => (
+            <button key={x} type="button" className={likes.includes(x) ? 'on' : ''} aria-pressed={likes.includes(x)}
+              onClick={() => setLikes((l) => l.includes(x) ? l.filter((y) => y !== x) : [...l, x])}>{x}</button>
+          ))}
+        </div>
         {err && <p className="pl-err">{err}</p>}
       </section>
 

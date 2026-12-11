@@ -46,6 +46,18 @@ class NewTrip(BaseModel):
     end: str
     budget: float = 0  # 0 = not set yet; Otto asks for it
     vibe: str = ""
+    user_id: int | None = None  # signed-in traveler; otherwise a guest account
+
+
+class SignUp(BaseModel):
+    name: str
+    email: str
+    password: str
+
+
+class LogIn(BaseModel):
+    email: str
+    password: str
 
 
 @router.get("/places")
@@ -54,12 +66,43 @@ def place_suggestions(q: str = ""):
     return places.suggest(q)
 
 
+@router.post("/auth/signup")
+def signup(body: SignUp):
+    uid = q.sign_up(body.name.strip(), body.email.strip().lower(), body.password)
+    if uid == -1:
+        raise HTTPException(409, "That email already has an account. Log in instead.")
+    return q.get_user(uid)
+
+
+@router.post("/auth/login")
+def login(body: LogIn):
+    uid = q.login(body.email.strip().lower(), body.password)
+    if uid in (-1, None):
+        raise HTTPException(401, "Wrong email or password.")
+    return q.get_user(uid)
+
+
+@router.get("/users/{user_id}/trips")
+def user_trips(user_id: int):
+    """Saved trips for the My trips list, newest first."""
+    return [t for t in q.get_user_trips(user_id) if t.get("start_date")]
+
+
+@router.post("/trips/{trip_id}/delete")
+def remove_trip(trip_id: int):
+    q.delete_trip(trip_id)
+    return {"ok": True}
+
+
 @router.post("/trips")
 def create_trip(body: NewTrip):
-    """Sign up (or log in) the user, then create a trip with its details."""
-    uid = q.sign_up(body.name, body.email, body.password)
-    if uid == -1:
-        uid = q.login(body.email, body.password)
+    """Create a trip for the signed-in user, or for a guest account."""
+    if body.user_id and q.get_user(body.user_id):
+        uid = body.user_id
+    else:
+        uid = q.sign_up(body.name, body.email, body.password)
+        if uid == -1:
+            uid = q.login(body.email, body.password)
     if uid in (-1, None):
         raise HTTPException(401, "could not sign in")
     tid = q.create_trip(uid, body.country or body.city)

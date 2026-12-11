@@ -1,0 +1,31 @@
+.acct { position: relative; }
+.acct-me { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card);
+  padding: 5px 14px 5px 5px; border-radius: 999px; font-weight: 700; }
+.acct-av { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; }
+.acct-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 300px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 18px; padding: 12px; box-shadow: 0 24px 50px -20px rgba(15,20,25,.3); z-index: 30; }
+.acct-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 4px 6px 8px; }
+.acct-empty { color: var(--muted); font-size: 14px; margin: 0 6px 10px; }
+.acct-trip { display: flex; align-items: center; border-radius: 12px; }
+.acct-trip:hover, .acct-trip.on { background: var(--bg); }
+.acct-trip > button:first-child { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  border: 0; background: none; padding: 9px 10px; text-align: left; }
+.acct-trip span { font-size: 13px; color: var(--muted); }
+.acct-x { border: 0; background: none; color: var(--muted); font-size: 20px; padding: 0 10px; }
+.acct-x:hover { color: #c0341d; }
+.acct-out { width: 100%; margin-top: 8px; border: 0; border-top: 1px solid var(--line); background: none; padding: 10px 6px 4px;
+  text-align: left; font-weight: 600; color: var(--muted); }
+
+.auth-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(15,20,25,.45); backdrop-filter: blur(4px); }
+.auth { position: relative; width: min(400px, 92vw); display: flex; flex-direction: column; gap: 12px; background: var(--card);
+  border-radius: 24px; padding: 32px 28px 24px; box-shadow: 0 40px 80px -30px rgba(0,0,0,.4); }
+.auth h2 { margin: 0; font-size: 26px; }
+.auth > p { margin: 0 0 6px; color: var(--muted); }
+.auth label { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-radius: 14px; background: var(--bg);
+  border: 1.5px solid transparent; }
+.auth label:focus-within { border-color: var(--accent); }
+.auth label span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.auth input { border: 0; background: none; outline: 0; font-size: 16px; font-weight: 600; padding: 0; }
+.auth-err { color: #c0341d; font-weight: 600; margin: 0; }
+.auth-close { position: absolute; top: 12px; right: 14px; border: 0; background: none; font-size: 24px; color: var(--muted); }
+.auth-switch { border: 0; background: none; color: var(--accent); font-weight: 600; }

@@ -26,6 +26,14 @@ export function TripProvider({ children }) {
     if (trip) localStorage.setItem('otto.trip', JSON.stringify(trip))
     else localStorage.removeItem('otto.trip')
   }, [trip])
+  // Signed-in traveler ({ user_id, full_name, email_address }); null = guest.
+  const [user, setUserRaw] = useState(() => { try { return JSON.parse(localStorage.getItem('otto.user')) } catch { return null } })
+  const setUser = (u) => {
+    setUserRaw(u)
+    if (u) localStorage.setItem('otto.user', JSON.stringify(u))
+    else localStorage.removeItem('otto.user')
+    setTrip(null); setItin(null); setChat([]) // a guest trip doesn't carry into an account, and vice versa
+  }
   const [itin, setItin] = useState(null)
   const [chat, setChat] = useState([]) // { role: 'user' | 'otto', text }
   useEffect(() => {
@@ -34,7 +42,7 @@ export function TripProvider({ children }) {
   const [thinking, setThinking] = useState(false) // Otto is writing a reply
 
   async function createTrip(details, { kickoff = false } = {}) {
-    const t = await api('/agent/trips', details)
+    const t = await api('/agent/trips', { ...details, user_id: user?.user_id })
     setTrip({ ...t, ...details })
     setItin(null)
     setChat([])
@@ -64,8 +72,18 @@ export function TripProvider({ children }) {
     setThinking(false)
   }
 
+  // Reopen a saved trip (a row from GET /agent/users/{id}/trips).
+  function openTrip(row) {
+    setItin(null)
+    setChat([])
+    setTrip({
+      trip_id: row.trip_id, user_id: row.user_id, origin: row.departing_from, city: row.city,
+      country: row.country, start: row.start_date, end: row.end_date, budget: Number(row.budget), vibe: row.vibe,
+    })
+  }
+
   return (
-    <TripCtx.Provider value={{ trip, itin, setItin, chat, setChat, createTrip, ask, thinking }}>
+    <TripCtx.Provider value={{ trip, itin, setItin, chat, setChat, createTrip, ask, thinking, user, setUser, openTrip }}>
       {children}
     </TripCtx.Provider>
   )

@@ -4,6 +4,7 @@ import Chat from './components/Chat'
 import Planner from './components/Planner'
 import Landing from './components/Landing'
 import TripView from './components/TripView'
+import Account from './components/Account'
 import { TripProvider } from './trip'
 import { loadAirports } from './airports'
 
@@ -24,6 +25,7 @@ function Nav({ view, setView }) {
         <button className={view === 'stays' ? 'on' : ''} onClick={() => setView('stays')}>Stays</button>
         <button className={view === 'chat' ? 'on' : ''} onClick={() => setView('chat')}>Ask Otto</button>
       </nav>
+      <Account goTrip={() => setView('trip')} />
       <button className="btn btn-dark sm" onClick={() => setView('plan')}>Plan a trip</button>
     </header>
   )
