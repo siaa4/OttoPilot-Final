@@ -16,3 +16,5 @@
 .tl.compact .tl-item { border-radius: 12px; }
 .tl.compact .tl-open { padding: 10px 40px 10px 12px; }
 .tl-empty { color: var(--muted); font-size: 14px; }
+.tl-item b { color: var(--ink); }
+.tl-item .tl-open span { color: var(--muted); }

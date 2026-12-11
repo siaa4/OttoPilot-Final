@@ -154,6 +154,60 @@ def select_flight(trip_id: int, body: FlightPick):
     return out
 
 
+class StaySearch(BaseModel):
+    kind: str = "hotel"  # "hotel" or "bnb" (Airbnb-style rentals)
+
+
+class StayPick(BaseModel):
+    option_id: str
+
+
+def _stay_card(s):
+    return {"id": s["option_id"], "name": s["name"], "price": s["price"], "area": s["area"],
+            "description": s["description"], "image": (s["photos"] or [None])[0], "photos": s["photos"],
+            "rating": s["rating"], "reviews": s["reviews"], "nightly": s["nightly"], "link": s["link"],
+            "type": s["type"], "amenities": s.get("amenities", []), "real": True}
+
+
+@router.post("/trips/{trip_id}/stays/search")
+def search_stays(trip_id: int, body: StaySearch):
+    """The traveler said hotel or BnB: list real places for their dates that fit what's left of the budget."""
+    from agent import stays
+    t = _trip(trip_id)
+    kind = "bnb" if body.kind == "bnb" else "hotel"
+    left = tools._money(trip_id)["remaining"]
+    found = stays.search(t["city"], t.get("country"), t["start_date"], t["end_date"], kind, left if left > 0 else None)
+    st = state.load(trip_id)
+    st["stay_kind"], st["stay_options"] = kind, found
+    if found:
+        st["pending"] = {"kind": "hotel", "leg": None, "day_number": None, "options": [_stay_card(s) for s in found],
+                         "prompt": f"Pick your {'Airbnb / BnB' if kind == 'bnb' else 'hotel'} in {t['city']}"}
+        q.add_step(trip_id, "Found places to stay", f"{len(found)} {'BnBs' if kind == 'bnb' else 'hotels'} that fit the budget.")
+    state.save(trip_id, st)
+    return {"found": len(found), "kind": kind}
+
+
+@router.post("/trips/{trip_id}/stays/select")
+def select_stay(trip_id: int, body: StayPick):
+    """Book the stay the traveler chose (whole-stay price, on Day 1 at night)."""
+    _trip(trip_id)
+    st = state.load(trip_id)
+    s = next((x for x in st.get("stay_options", []) if x["option_id"] == body.option_id), None)
+    if not s:
+        raise HTTPException(400, "that place isn't in the list anymore; search again")
+    for it in q.get_trip_items(trip_id):  # one place to stay per trip
+        if it["item_type"] == "hotel":
+            q.remove_item(trip_id, it["item_id"])
+    nights = f" (${s['nightly']:.0f}/night)" if s.get("nightly") else " (whole stay)"
+    item_id = q.add_item(trip_id, 1, "hotel", s["name"], f"{s['type'].capitalize()}{nights}", "night",
+                         s["price"], s["area"], s["link"])
+    if item_id == -1:
+        raise HTTPException(400, "this stay costs more than what's left of the budget")
+    tools.clear_pending(trip_id)
+    q.add_step(trip_id, "Stay booked", f"{s['name']}, ${s['price']:.0f} for the whole stay.")
+    return {"item_id": item_id, "stay": s, **tools._money(trip_id)}
+
+
 @router.post("/trips/{trip_id}/plan")
 def plan(trip_id: int, body: PlanReq = PlanReq()):
     _trip(trip_id)
@@ -226,6 +280,20 @@ def itinerary_view(trip_id: int):
             if not o.get("real") and pending["kind"] != "hotel":
                 o["image"] = images.photo(o["name"], city)
     it["pending"] = pending
+    # The traveler's flight picks, for the big "Your flight" cards in the chat.
+    legs = [i for d in it["days"] for i in d["items"] if i["item_type"] == "flight"]
+    out = st.get("outbound")
+    it["flight_picks"] = {
+        "there": out and {k: out.get(k) for k in ("airline", "stops", "from", "to", "departure_time", "arrival_time",
+                                                   "duration_hours", "first_day", "price")},
+        "back": next((dict(r, leg="back") for r in st.get("return_options", []) if legs and r["departure_time"] ==
+                      next((i["departure_time"] for i in legs if "(back)" in i["item_name"]), None)), None),
+        "booked": bool(legs),
+    }
+    # Once flights are set, the app (not Otto) asks hotel or BnB and lists real places.
+    it["stay"] = next(({"name": i["item_name"], "cost": i["cost"], "link": i.get("link")}
+                       for d in it["days"] for i in d["items"] if i["item_type"] == "hotel"), None)
+    it["stay_kind"] = st.get("stay_kind")
     opts = st.get("price_options", {})
     for d in it["days"]:
         for i in d["items"]:

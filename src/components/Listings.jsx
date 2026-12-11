@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import FlightDetail from './FlightDetail'
+import StayDetail from './StayDetail'
 import './Listings.css'
 
 const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`
@@ -14,7 +15,7 @@ const DAY1 = { 'full-day': 'Lands early: full first day', 'half-day': 'Lands mid
 const LASTDAY = { 'morning-only': 'Leaves after lunch: morning free', none: 'Leaves early: no plans that day' }
 
 // A flight card laid out like a ticket: big times, airports, date, stops and length.
-function FlightTicket({ f }) {
+export function FlightTicket({ f }) {
   const nextDay = f.arrival_time && f.departure_time && f.arrival_time.slice(0, 10) !== f.departure_time.slice(0, 10)
   const note = f.leg === 'back' ? LASTDAY[f.last_day] : DAY1[f.first_day]
   return (
@@ -53,7 +54,7 @@ function Photos({ o, icon, badge }) {
 }
 
 // Listings Otto wants the traveler to choose from (flights, hotels, …). Picking one tells Otto.
-function Listings({ pending, onPick, disabled }) {
+function Listings({ pending, onPick, onPickFlight, onPickStay, disabled }) {
   const [open, setOpen] = useState(null)
   const row = useRef(null)
   const slide = (d) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.85, behavior: 'smooth' })
@@ -70,10 +71,10 @@ function Listings({ pending, onPick, disabled }) {
       <button type="button" className="car-arrow l" onClick={() => slide(-1)} aria-label="Previous">←</button>
       <div className="listings-row" ref={row}>
         {pending.options.map((o) => (
-          <article key={o.id} className={'listing kind-' + pending.kind + (o.flight ? ' clickable' : '')}
-            onClick={o.flight ? () => setOpen(o) : undefined}
-            role={o.flight ? 'button' : undefined} tabIndex={o.flight ? 0 : undefined}
-            onKeyDown={o.flight ? (e) => e.key === 'Enter' && setOpen(o) : undefined}>
+          <article key={o.id} className={'listing kind-' + pending.kind + (o.flight || o.real ? ' clickable' : '')}
+            onClick={o.flight || o.real ? () => setOpen(o) : undefined}
+            role={o.flight || o.real ? 'button' : undefined} tabIndex={o.flight || o.real ? 0 : undefined}
+            onKeyDown={o.flight || o.real ? (e) => e.key === 'Enter' && setOpen(o) : undefined}>
             <Photos o={o} icon={ICON[pending.kind]} badge={o.over_budget ? <em className="over">Over budget</em> : o.price === cheapest && pending.options.length > 1 && <em>Lowest price</em>} />
             <div className="listing-body">
               <b>{o.flight ? o.flight.airline : o.name}</b>
@@ -87,9 +88,10 @@ function Listings({ pending, onPick, disabled }) {
               <div className="listing-foot">
                 <span>{money(o.price)}<small>{pending.kind === 'hotel' ? (o.nightly ? ` total · $${Math.round(o.nightly)}/night` : ' total') : pending.kind === 'flight' ? (back ? ' round trip' : ' round trip from') : ''}</small></span>
                 {o.flight && <span className="listing-more">Details</span>}
-                {o.link && <a className="listing-more" href={o.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>View listing ↗</a>}
+                {o.real && <span className="listing-more">Look inside</span>}
+                {o.link && !o.real && <a className="listing-more" href={o.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>View listing ↗</a>}
                 <button className="btn btn-accent sm" disabled={disabled}
-                  onClick={(e) => { e.stopPropagation(); onPick(pickMsg(o)) }}>Choose</button>
+                  onClick={(e) => { e.stopPropagation(); o.flight && onPickFlight ? onPickFlight(o) : o.real && onPickStay ? onPickStay(o) : onPick(pickMsg(o)) }}>Choose</button>
               </div>
             </div>
           </article>
@@ -97,8 +99,15 @@ function Listings({ pending, onPick, disabled }) {
       </div>
       <button type="button" className="car-arrow r" onClick={() => slide(1)} aria-label="Next">→</button>
       </div>
-      {open && <FlightDetail option={open} back={back} disabled={disabled} onClose={() => setOpen(null)} onPick={() => onPick(pickMsg(open))} />}
-      <button className="listings-any" disabled={disabled} onClick={() => onPick(pending.kind === 'flight' ? `You choose the best-value flight ${back ? 'back' : 'there'} for me.` : 'You choose the best value for me.')}>
+      {open && open.real && <StayDetail stay={open} disabled={disabled} onClose={() => setOpen(null)} onPick={() => (onPickStay ? onPickStay(open) : onPick(pickMsg(open)))} />}
+      {open && open.flight && <FlightDetail option={open} back={back} disabled={disabled} onClose={() => setOpen(null)} onPick={() => (onPickFlight ? onPickFlight(open) : onPick(pickMsg(open)))} />}
+      <button className="listings-any" disabled={disabled} onClick={() => {
+        if (pending.kind === 'flight' && onPickFlight) {
+          // Best value: cheapest, with each stop counted as $60 of hassle.
+          const best = [...pending.options].sort((a, b) => (a.price + 60 * (a.flight?.stops || 0)) - (b.price + 60 * (b.flight?.stops || 0)))[0]
+          onPickFlight(best, true)
+        } else onPick('You choose the best value for me.')
+      }}>
         Not sure? Let Otto choose →
       </button>
     </div>

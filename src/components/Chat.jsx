@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useTrip } from '../trip'
+import { api, useTrip } from '../trip'
 import ItemCard from './ItemCard'
-import Listings from './Listings'
+import Listings, { FlightTicket } from './Listings'
 import TripList from './TripList'
 import PlaceInput from './PlaceInput'
 import DateInput from './DateInput'
@@ -77,8 +77,52 @@ function TripCards({ itin, goTrip }) {
 // Flight picks carry an option code (F5, R2) so Otto knows exactly which one; people don't need to see it.
 const clean = (t) => String(t || '').replace(/\s*\((?:option\s+)?[FR]\d+\)/gi, '').replace(/\b(?:option\s+)[FR]\d+\b/gi, 'that one')
 
+// The flights the traveler picked, as big cards (shown as soon as the flight there is chosen).
+function FlightPicks({ picks }) {
+  if (!picks?.there) return null
+  const money = (n) => `$${Math.round(n || 0).toLocaleString()}`
+  return (
+    <div className="picks">
+      <h4>{picks.booked ? 'Your flights' : 'Your flight there'}</h4>
+      <div className="picks-row">
+        <article className="pick">
+          <span className="pick-tag">✈ There</span>
+          <b>{picks.there.airline}</b>
+          <FlightTicket f={{ ...picks.there, leg: 'out' }} />
+        </article>
+        {picks.back && (
+          <article className="pick">
+            <span className="pick-tag">✈ Back</span>
+            <b>{picks.back.airline}</b>
+            <FlightTicket f={picks.back} />
+            <div className="pick-price">{money(picks.back.price)} <small>round trip</small></div>
+          </article>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// After the flights: the app asks hotel or Airbnb/BnB (Otto doesn't), then lists real places.
+function StayChooser({ onChoose, busy }) {
+  return (
+    <div className="msg otto stay-ask">
+      <div className="avatar">✈</div>
+      <div className="bubble">
+        <p>Flights are set! Where would you like to stay?</p>
+        <div className="stay-ask-btns">
+          <button className="btn btn-dark" disabled={busy} onClick={() => onChoose('hotel')}>🏨 Hotel</button>
+          <button className="btn btn-accent" disabled={busy} onClick={() => onChoose('bnb')}>🏡 Airbnb / BnB</button>
+        </div>
+        {busy && <small>Finding places for your dates…</small>}
+      </div>
+    </div>
+  )
+}
+
 function Chat({ goPlan, goTrip, place, onClose }) {
-  const { trip, itin, chat: msgs, ask, thinking: busy, user } = useTrip()
+  const { trip, itin, setItin, setChat, chat: msgs, ask, thinking: busy, user } = useTrip()
+  const [picking, setPicking] = useState(false)
   const [input, setInput] = useState('')
   const endRef = useRef(null)
 
@@ -90,6 +134,51 @@ function Chat({ goPlan, goTrip, place, onClose }) {
     setInput('')
     await ask(t)
   }
+
+  // Flight cards book straight through the API (no guessing by the AI), then Otto is told once both are set.
+  async function pickFlight(o, byOtto = false) {
+    if (picking || !trip) return
+    setPicking(true)
+    const back = itin?.pending?.leg === 'back'
+    const label = `${o.flight.airline} ${back ? 'back' : 'there'}`
+    setChat((c) => [...c, { role: 'user', text: byOtto ? `You pick my flight ${back ? 'back' : 'there'}.` : `I'll take the ${label}.` }])
+    try {
+      const r = await api(`/agent/trips/${trip.trip_id}/flights/select`, { option_id: o.id })
+      setItin(await api(`/agent/trips/${trip.trip_id}/itinerary`))
+      if (!r.flight) setChat((c) => [...c, { role: 'otto', text: `${byOtto ? `I picked ${o.flight.airline}, the best value. ` : 'Nice pick! '}Now choose your flight back.` }])
+    } catch (e) {
+      setChat((c) => [...c, { role: 'otto', text: `That didn't go through: ${e.message}` }])
+    }
+    setPicking(false)
+  }
+
+  async function chooseStayKind(kind) {
+    setPicking(true)
+    setChat((c) => [...c, { role: 'user', text: kind === 'bnb' ? 'An Airbnb / BnB, please.' : 'A hotel, please.' }])
+    try {
+      const r = await api(`/agent/trips/${trip.trip_id}/stays/search`, { kind })
+      setItin(await api(`/agent/trips/${trip.trip_id}/itinerary`))
+      if (!r.found) await ask(`I'd like ${kind === 'bnb' ? 'an Airbnb-style rental' : 'a hotel'}. Live listings didn't come up, so suggest some places to stay.`)
+    } catch (e) {
+      setChat((c) => [...c, { role: 'otto', text: `Couldn't search places to stay: ${e.message}` }])
+    }
+    setPicking(false)
+  }
+
+  async function pickStay(o) {
+    if (picking) return
+    setPicking(true)
+    try {
+      await api(`/agent/trips/${trip.trip_id}/stays/select`, { option_id: o.id })
+      setItin(await api(`/agent/trips/${trip.trip_id}/itinerary`))
+      await ask(`I booked my stay: ${o.name} ($${Math.round(o.price)} for the whole stay). Now plan my days!`)
+    } catch (e) {
+      setChat((c) => [...c, { role: 'otto', text: `That didn't go through: ${e.message}` }])
+    }
+    setPicking(false)
+  }
+
+  const askStay = itin?.flight_picks?.booked && !itin?.stay && !itin?.pending && !busy
 
   return (
     <div className="chat-shell">
@@ -128,7 +217,9 @@ function Chat({ goPlan, goTrip, place, onClose }) {
             ))
           )}
           <TripCards itin={itin} goTrip={goTrip} />
-          {!busy && <Listings pending={itin?.pending} onPick={send} disabled={busy} />}
+          <FlightPicks picks={itin?.flight_picks} />
+          {askStay && <StayChooser onChoose={chooseStayKind} busy={picking} />}
+          {!busy && <Listings pending={itin?.pending} onPick={send} onPickFlight={pickFlight} onPickStay={pickStay} disabled={busy || picking} />}
           {busy && <div className="msg otto"><div className="avatar">✈</div><div className="bubble typing"><i /><i /><i /></div></div>}
           <div ref={endRef} />
         </div>

@@ -39,11 +39,9 @@ How you work (this is what makes OttoPilot different from a booking site):
 - The traveler chooses the big things. Order: once you know budget + who + interests, search flights and
   `show_options` kind=flight (flights there), then wait. When they pick one, `select_flight` with it: that shows
   them the flights back; wait again. When they pick the flight back, `select_flight` with that R id (this books
-  the round trip). Then ask ONE question: do they prefer a hotel or a BnB (a home/apartment rental)?
-  Skip it if the trip notes already say. After they answer, call `find_hotels` with kind='hotel' or 'bnb'. If it returns real listings (option_ids
-  S1, S2…), show 6 of them with `show_options` kind=hotel, options=[{option_id}]. Otherwise `show_options` kind=hotel with
-  6 real stays of the type they chose (hotels, or BnB-style apartments/guesthouses with real names) (2 budget, 2 mid-range, 2 nicer; spread across good neighborhoods; price = the
-  whole stay and within what's left of the budget), then wait. Only after the hotel is picked, fill the days yourself.
+  the round trip). The app then asks hotel or Airbnb/BnB and lists real places itself: never ask that and
+  never show stays yourself unless the traveler asks you to suggest some. Once they've picked a place to stay (it's already
+  on the trip, Day 1), fill the days yourself and don't add another place to stay.
   Never book a flight or hotel they haven't picked. If they say "you choose", pick the best value and say why.
 - Be fast: when you know several things to add, make all those tool calls in ONE reply (e.g. a whole day's
   add_to_day calls together). Use `think` once per day at most.
@@ -131,7 +129,7 @@ def plan_trip(trip_id, pace="balanced", client=None) -> dict:
     q.add_step(trip_id, "Starting the plan", f"Pace: {pace}. Reading the trip and the flight first.")
     return run(trip_id, (
         "The traveler picked their flight. Build the whole itinerary now.\n"
-        "1. get_trip_overview. 2. Pick ONE hotel for every night (add it to each day, same name). "
+        "1. get_trip_overview. 2. If the trip has no place to stay yet, pick ONE hotel for the whole stay (add it on Day 1); if it already has one, keep it. "
         "3. For each day, add activities and meals that match the vibe, respecting energy caps and money. "
         "The vibe lists what they're into, the activities and food they like, and notes: pick activities from "
         "their liked activities and restaurants that fit their food picks; treat diet picks (Vegetarian, Vegan, "

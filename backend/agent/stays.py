@@ -47,8 +47,9 @@ def search(city, country, check_in, check_out, kind="hotel", max_total=None, adu
             "link": p.get("link") or p.get("serpapi_property_details_link", "").split("&api_key")[0],
             "area": (p.get("nearby_places") or [{}])[0].get("name", "")[:40] if p.get("nearby_places") else "",
             "description": ", ".join((p.get("amenities") or [])[:4]) or p.get("description", "")[:120],
+            "amenities": (p.get("amenities") or [])[:14],
             "lat": gps.get("latitude"), "lng": gps.get("longitude"),
         })
-        if len(out) >= 10:
+        if len(out) >= 12:
             break
     return sorted(out, key=lambda s: s["price"])
