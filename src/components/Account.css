@@ -31,6 +31,25 @@
 .auth-switch { border: 0; background: none; color: var(--accent); font-weight: 600; }
 
 /* Welcome gate: full screen when the app first opens */
-.auth-back.gate { background: var(--ink, #111); backdrop-filter: none; }
+.auth-back.gate { background: #0d1117; backdrop-filter: none; overflow: hidden; }
+.gate-sky { position: absolute; inset: 0; pointer-events: none; }
+/* Three soft color blobs drifting slowly behind the card */
+.gate-glow { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(90px); opacity: .45; }
+.gate-glow.g1 { background: var(--accent); top: -25vmax; left: -15vmax; animation: drift1 18s ease-in-out infinite alternate; }
+.gate-glow.g2 { background: #3b6cff; bottom: -30vmax; right: -20vmax; animation: drift2 22s ease-in-out infinite alternate; }
+.gate-glow.g3 { background: #ffb547; top: 30%; left: 40%; width: 35vmax; height: 35vmax; opacity: .25; animation: drift3 26s ease-in-out infinite alternate; }
+@keyframes drift1 { to { transform: translate(25vw, 20vh) scale(1.15); } }
+@keyframes drift2 { to { transform: translate(-30vw, -15vh) scale(1.2); } }
+@keyframes drift3 { to { transform: translate(-25vw, 15vh) scale(.85); } }
+/* Little planes crossing the sky, each leaving a dotted trail */
+.gate-plane { position: absolute; left: -8vw; color: rgba(255,255,255,.85); font-size: 22px; animation: fly linear infinite; }
+.gate-plane::before { content: ''; position: absolute; right: 100%; top: 50%; width: 22vw; border-top: 2px dashed rgba(255,255,255,.22); margin-right: 6px; }
+.gate-plane.p0 { top: 14%; animation-duration: 16s; }
+.gate-plane.p1 { top: 32%; animation-duration: 22s; animation-delay: -8s; font-size: 16px; opacity: .7; }
+.gate-plane.p2 { top: 58%; animation-duration: 19s; animation-delay: -3s; }
+.gate-plane.p3 { top: 76%; animation-duration: 26s; animation-delay: -14s; font-size: 14px; opacity: .6; }
+.gate-plane.p4 { top: 90%; animation-duration: 20s; animation-delay: -11s; font-size: 18px; }
+@keyframes fly { from { transform: translateX(0) translateY(0); } to { transform: translateX(125vw) translateY(-6vh); } }
+@media (prefers-reduced-motion: reduce) { .gate-glow, .gate-plane { animation: none; } }
 .auth-logo { font-weight: 800; font-size: 18px; margin-bottom: 6px; }
 .auth-guest { background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; cursor: pointer; margin-top: 2px; }

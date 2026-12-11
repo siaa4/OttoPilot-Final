@@ -73,6 +73,12 @@ export function AuthModal({ onClose, onDone, gate = false }) {
   // Portal: the sticky nav's backdrop-filter would otherwise trap this fixed overlay.
   return createPortal(
     <div className={'auth-back' + (gate ? ' gate' : '')} onClick={(e) => !gate && e.target === e.currentTarget && onClose()}>
+      {gate && (
+        <div className="gate-sky" aria-hidden="true">
+          <span className="gate-glow g1" /><span className="gate-glow g2" /><span className="gate-glow g3" />
+          {[0, 1, 2, 3, 4].map((i) => <span key={i} className={'gate-plane p' + i}>✈</span>)}
+        </div>
+      )}
       <form className="auth" onSubmit={submit}>
         {!gate && <button type="button" className="auth-close" onClick={onClose} aria-label="Close">×</button>}
         {gate && <div className="auth-logo">✈ OttoPilot</div>}
