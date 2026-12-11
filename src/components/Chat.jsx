@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, useTrip } from '../trip'
-import ItemCard, { DecideBar, useDecide } from './ItemCard'
+import ItemCard, { DayDone, useDecide, visibleDays } from './ItemCard'
 import Listings, { FlightTicket } from './Listings'
 import TripList from './TripList'
 import Ideas from './Ideas'
@@ -59,7 +59,7 @@ function TripCards({ itin, goTrip }) {
   const { setChat } = useTrip()
   const d = useDecide((text) => setChat((c) => [...c, { role: 'otto', text }]))
   const plan = (i) => i.item_type !== 'flight' && i.item_type !== 'hotel' // the stay lives in 'Your trip so far'
-  const days = (itin?.days || []).filter((d) => d.items.some(plan))
+  const days = visibleDays((itin?.days || []).filter((d) => d.items.some(plan)))
   if (!days.length) return null
   return (
     <div className="chat-trip">
@@ -73,9 +73,9 @@ function TripCards({ itin, goTrip }) {
           <div className="chat-trip-row">
             {day.items.filter(plan).map((i) => <ItemCard key={i.item_id} item={i} onDecide={d.decide} deciding={d.deciding === i.item_id} />)}
           </div>
+          <DayDone itin={itin} day={day} d={d} />
         </div>
       ))}
-      <DecideBar itin={itin} d={d} />
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Share from './Share'
 import { api, useTrip } from '../trip'
-import ItemCard, { DecideBar, useDecide } from './ItemCard'
+import ItemCard, { DayDone, useDecide, visibleDays } from './ItemCard'
 import TripMap from './TripMap'
 import BudgetView from './BudgetView'
 import './TripView.css'
@@ -107,8 +107,7 @@ function TripView({ goChat, goPlan }) {
       ) : (
         <>
           <section className={'tv-panel print-show' + (tab === 'itinerary' ? '' : ' hide')}>
-            {days.map((d) => <DayBlock key={d.day_number} d={d} busy={busy === d.day_number} disabled={!!busy} onReplan={replan} decider={decider} />)}
-            <DecideBar itin={itin} d={decider} />
+            {visibleDays(days).map((d) => <DayBlock key={d.day_number} d={d} itin={itin} busy={busy === d.day_number} disabled={!!busy} onReplan={replan} decider={decider} />)}
           </section>
           {tab === 'map' && <section className="tv-panel"><TripMap itin={itin} /></section>}
           {tab === 'budget' && <section className="tv-panel"><BudgetView itin={itin} /></section>}
@@ -118,7 +117,7 @@ function TripView({ goChat, goPlan }) {
   )
 }
 
-function DayBlock({ d, busy, disabled, onReplan, decider }) {
+function DayBlock({ d, itin, busy, disabled, onReplan, decider }) {
   const [req, setReq] = useState('')
   const items = d.items.filter((i) => i.item_type !== 'flight' && i.item_type !== 'hotel') // stay shown up top
   return (
@@ -145,6 +144,7 @@ function DayBlock({ d, busy, disabled, onReplan, decider }) {
           <input value={req} onChange={(e) => setReq(e.target.value)} placeholder={`Change Day ${d.day_number}… e.g. "it's raining" or "make it chill"`} />
           <button disabled={disabled}>{busy ? 'Otto is re-planning…' : 'Re-plan'}</button>
         </form>
+        <DayDone itin={itin} day={d} d={decider} />
       </div>
     </article>
   )

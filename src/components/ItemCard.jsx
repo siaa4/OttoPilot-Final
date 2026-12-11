@@ -85,26 +85,46 @@ export function useDecide(onReply) {
     } catch (e) { setErr(e.message) }
     setDeciding(null)
   }
+  async function confirmDay(day) {
+    setDeciding(`day${day}`); setErr('')
+    try { setItin((await api(`/agent/trips/${trip.trip_id}/days/${day}/confirm`, {})).itinerary) } catch (e) { setErr(e.message) }
+    setDeciding(null)
+  }
   async function confirm() {
     setDeciding('all'); setErr('')
     try { setItin((await api(`/agent/trips/${trip.trip_id}/confirm`, {})).itinerary) } catch (e) { setErr(e.message) }
     setDeciding(null)
   }
-  return { decide, confirm, deciding, err }
+  return { decide, confirm, confirmDay, deciding, err }
 }
 
-export function DecideBar({ itin, d }) {
-  const stops = (itin?.days || []).flatMap((x) => x.items).filter((i) => i.item_type !== 'flight' && i.item_type !== 'hotel')
-  if (!stops.length) return null
+// Days unlock one at a time: a day shows once every day before it is confirmed.
+export function visibleDays(days) {
+  const out = []
+  for (const day of days) {
+    out.push(day)
+    if (!day.confirmed) break
+  }
+  return out
+}
+
+// End of each day: "I'm good with Day N". The last day's button finishes the trip.
+export function DayDone({ itin, day, d }) {
+  const all = itin?.days || []
+  const last = day.day_number === all[all.length - 1]?.day_number
+  if (day.confirmed) {
+    return last && itin.confirmed
+      ? <div className="decide-bar done no-print"><p><b>✓ You're all set.</b><small>Every day is locked in. Decline a stop anytime to swap it.</small></p></div>
+      : null
+  }
+  const stops = day.items.filter((i) => i.item_type !== 'flight' && i.item_type !== 'hotel')
   const kept = stops.filter((i) => i.decision === 'accepted').length
   return (
-    <div className={'decide-bar no-print' + (itin.confirmed ? ' done' : '')}>
-      {itin.confirmed ? <p><b>✓ You're all set.</b><small>Every stop is locked in. Decline one anytime to swap it.</small></p> : (
-        <p><b>{kept} of {stops.length} stops accepted</b>
-          <small>Decline anything you don't want and Otto suggests something new in its place.</small></p>
-      )}
-      {!itin.confirmed && <button className="btn btn-accent sm" disabled={!!d.deciding} onClick={d.confirm}>
-        {d.deciding === 'all' ? 'Saving…' : "I'm good with this itinerary"}</button>}
+    <div className="decide-bar no-print">
+      <p><b>{stops.length ? `${kept} of ${stops.length} stops accepted on Day ${day.day_number}` : `Day ${day.day_number} is a rest day`}</b>
+        <small>{last ? 'This is the last day. Confirm it to finish your itinerary.' : `Day ${day.day_number + 1} shows up once you're happy with this one.`}</small></p>
+      <button className="btn btn-accent sm" disabled={!!d.deciding} onClick={() => d.confirmDay(day.day_number)}>
+        {d.deciding === `day${day.day_number}` ? 'Saving…' : last ? "I'm good with this itinerary" : `I'm good with Day ${day.day_number}`}</button>
       {d.err && <p className="err">{d.err}</p>}
     </div>
   )

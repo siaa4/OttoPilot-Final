@@ -314,8 +314,29 @@ def decide(trip_id: int, item_id: int, body: Decision):
     decisions.pop(str(item_id), None)
     state.save(trip_id, st)
     q.remove_item(trip_id, item_id)
+    before = {i["item_id"] for i in q.get_trip_items(trip_id)}
     out = loop.replace_item(trip_id, item, st["declined"])
+    # Remember which stops are Otto's swaps, so "I'm good" can skip any the traveler never said yes to.
+    st = state.load(trip_id)
+    new = [i["item_id"] for i in q.get_trip_items(trip_id) if i["item_id"] not in before]
+    st.setdefault("swaps", []).extend(new)
+    state.save(trip_id, st)
     return {**out, "itinerary": itinerary_view(trip_id)}
+
+
+def _settle(trip_id, st, day=None):
+    """Confirming keeps what the traveler kept. A swap Otto suggested that they never accepted is dropped,
+    not added anyway; every other stop they didn't touch counts as accepted."""
+    decisions, swaps = st.setdefault("decisions", {}), set(st.get("swaps", []))
+    for i in q.get_trip_items(trip_id):
+        if i["item_type"] in ("flight", "hotel") or (day is not None and (i["day_number"] or 1) != day):
+            continue
+        if decisions.get(str(i["item_id"])) == "accepted":
+            continue
+        if i["item_id"] in swaps:
+            q.remove_item(trip_id, i["item_id"])
+        else:
+            decisions[str(i["item_id"])] = "accepted"
 
 
 @router.post("/trips/{trip_id}/confirm")
@@ -323,13 +344,29 @@ def confirm(trip_id: int):
     """"I'm good with this itinerary": keep every stop that's left and mark the trip planned."""
     _trip(trip_id)
     st = state.load(trip_id)
-    decisions = st.setdefault("decisions", {})
-    for i in q.get_trip_items(trip_id):
-        if i["item_type"] not in ("flight", "hotel"):
-            decisions[str(i["item_id"])] = "accepted"
+    _settle(trip_id, st)
     st["confirmed"] = True
+    st["days_done"] = sorted({i["day_number"] or 1 for i in q.get_trip_items(trip_id)} | set(st.get("days_done", [])))
     state.save(trip_id, st)
     q.finalize_trip(trip_id, st.get("booking_url") or "")
+    return {"itinerary": itinerary_view(trip_id)}
+
+
+@router.post("/trips/{trip_id}/days/{day}/confirm")
+def confirm_day(trip_id: int, day: int):
+    """"I'm good with Day N": keep that day's stops. The next day shows up after this; the last one finishes the trip."""
+    t = _trip(trip_id)
+    st = state.load(trip_id)
+    _settle(trip_id, st, day)
+    done = set(st.get("days_done", [])) | {day}
+    st["days_done"] = sorted(done)
+    num_days = len(itinerary.build(trip_id).get("days", [])) or 1
+    if done >= set(range(1, num_days + 1)):
+        st["confirmed"] = True
+        state.save(trip_id, st)
+        q.finalize_trip(trip_id, st.get("booking_url") or "")
+    else:
+        state.save(trip_id, st)
     return {"itinerary": itinerary_view(trip_id)}
 
 
@@ -405,7 +442,9 @@ def itinerary_view(trip_id: int):
     it["stay_kind"] = st.get("stay_kind")
     opts = st.get("price_options", {})
     decisions = st.get("decisions", {})
+    days_done = set(st.get("days_done", []))
     for d in it["days"]:
+        d["confirmed"] = d["day_number"] in days_done
         for i in d["items"]:
             i["price_options"] = opts.get(str(i.get("item_id")), [])
             i["decision"] = decisions.get(str(i.get("item_id")))
