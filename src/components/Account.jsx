@@ -6,8 +6,8 @@ import './Account.css'
 
 const fmt = (s) => s ? new Date(s + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
 
-// Nav button: "Log in" for guests; the traveler's name, saved trips and log out once signed in.
-export default function Account({ goChat }) {
+// Nav button (signed in only): the traveler's name, saved trips and log out once signed in.
+export default function Account({ goChat, onLogout }) {
   const { user, setUser, openTrip, trip } = useTrip()
   const [open, setOpen] = useState(false)
   const [trips, setTrips] = useState([])
@@ -16,12 +16,7 @@ export default function Account({ goChat }) {
     if (open && user) api(`/agent/users/${user.user_id}/trips`).then(setTrips).catch(() => setTrips([]))
   }, [open, user?.user_id, trip?.trip_id])
 
-  if (!user) return (
-    <>
-      <button className="btn btn-ghost sm" onClick={() => setOpen(true)}>Log in / Sign up</button>
-      {open && <AuthModal onClose={() => setOpen(false)} onDone={(u) => { setUser(u); setOpen(false) }} />}
-    </>
-  )
+  if (!user) return null // guests sign up / log in on the welcome screen
 
   const remove = async (id) => {
     await api(`/agent/trips/${id}/delete`, {})
@@ -47,7 +42,7 @@ export default function Account({ goChat }) {
               <button className="acct-x" title="Delete trip" onClick={() => remove(t.trip_id)}>×</button>
             </div>
           ))}
-          <button className="acct-out" onClick={() => { setUser(null); setOpen(false) }}>Log out</button>
+          <button className="acct-out" onClick={() => { setUser(null); setOpen(false); onLogout?.() }}>Log out</button>
         </div>
       )}
     </div>

@@ -12,7 +12,7 @@ import { loadAirports } from './airports'
 setTimeout(loadAirports, 1500)
 import './App.css'
 
-function Nav({ view, setView }) {
+function Nav({ view, setView, onLogout }) {
   return (
     <header className="nav">
       <button className="logo" onClick={() => setView('home')}>
@@ -25,7 +25,7 @@ function Nav({ view, setView }) {
         <button className={view === 'stays' ? 'on' : ''} onClick={() => setView('stays')}>Stays</button>
         <button className={view === 'chat' ? 'on' : ''} onClick={() => setView('chat')}>Ask Otto</button>
       </nav>
-      <Account goChat={() => setView('chat')} />
+      <Account goChat={() => setView('chat')} onLogout={onLogout} />
       <button className="btn btn-dark sm" onClick={() => setView('plan')}>Plan a trip</button>
     </header>
   )
@@ -49,7 +49,7 @@ function App() {
     <TripProvider>
     <div className={'app view-' + view}>
       {!welcomed && <Welcome onDone={welcome} />}
-      <Nav view={view} setView={setView} />
+      <Nav view={view} setView={setView} onLogout={() => { localStorage.removeItem('otto.welcomed'); setWelcomed(false); setView('home') }} />
       {view === 'home' && <Landing onLaunch={(p) => { setPlace(p); setView('plan') }} />}
       {view === 'plan' && <Planner place={place} goChat={() => setView('chat')} />}
       {view === 'stays' && <main className="page"><StaySearch goChat={() => setView('chat')} goPlan={() => setView('plan')} /></main>}
