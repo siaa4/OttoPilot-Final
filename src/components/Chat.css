@@ -83,3 +83,9 @@
 .sofar .ticket-end b { font-size: 18px !important; }
 .sofar .ticket-note, .sofar .ticket-date { font-size: 12px !important; }
 
+
+.sofar.small { display: flex; align-items: center; gap: 12px; padding: 8px 20px; }
+.sofar.small .sofar-label { margin: 0; flex: none; }
+.sofar-line { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sofar-toggle { font: inherit; font-size: 12px; font-weight: 800; color: var(--accent); background: none; border: 0; cursor: pointer;
+  text-transform: none; letter-spacing: 0; margin-left: 8px; }

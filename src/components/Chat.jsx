@@ -86,11 +86,23 @@ const clean = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^\
 // Pinned at the top of the chat: what's been picked so far (flight there, flight back, stay).
 function TripSoFar({ itin }) {
   const picks = itin?.flight_picks
+  // Starts minimized so the chat has room; the choice is remembered.
+  const [small, setSmall] = useState(() => { try { return localStorage.getItem('otto.sofar') !== 'open' } catch { return true } })
+  const toggle = () => setSmall((v) => { try { localStorage.setItem('otto.sofar', v ? 'open' : 'small') } catch { /* private mode */ } return !v })
   if (!picks?.there) return null
   const money = (n) => `$${Math.round(n || 0).toLocaleString()}`
+  if (small) {
+    return (
+      <div className="sofar small">
+        <span className="sofar-label">Your trip so far</span>
+        <span className="sofar-line">✈ {picks.there.airline} there{picks.back ? ` · ${picks.back.airline} back` : ''}{itin.stay ? ` · 🛏 ${itin.stay.name}` : ''}</span>
+        <button className="sofar-toggle" onClick={toggle}>Show ▾</button>
+      </div>
+    )
+  }
   return (
     <div className="sofar">
-      <span className="sofar-label">Your trip so far</span>
+      <span className="sofar-label">Your trip so far <button className="sofar-toggle" onClick={toggle}>Hide ▴</button></span>
       <div className="sofar-row">
         <article className="pick">
           <span className="pick-tag">✈ There · {picks.there.airline}</span>
