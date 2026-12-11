@@ -37,7 +37,13 @@ export function TripProvider({ children }) {
   const [itin, setItin] = useState(null)
   const [chat, setChat] = useState([]) // { role: 'user' | 'otto', text }
   useEffect(() => {
-    if (trip && !itin) api(`/agent/trips/${trip.trip_id}/itinerary`).then(setItin).catch(() => setTrip(null))
+    if (!trip || itin) return
+    // A slow or failed load shouldn't wipe the trip (cards, budget and summary would vanish): try again a few times.
+    let stop = false
+    const load = (n) => api(`/agent/trips/${trip.trip_id}/itinerary`).then((r) => !stop && setItin(r))
+      .catch((e) => { if (!stop && n < 3) setTimeout(() => load(n + 1), 1500 * (n + 1)); else if (/not found/i.test(e.message)) setTrip(null) })
+    load(0)
+    return () => { stop = true }
   }, [trip?.trip_id])
   const [thinking, setThinking] = useState(false) // Otto is writing a reply
 

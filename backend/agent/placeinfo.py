@@ -48,10 +48,10 @@ def links(name, city, site=None):
     return info
 
 
-def lookup(name, city):
+def lookup(name, city, fresh=False):
     key = f"{name}|{city}".lower()
     with _lock:
-        if key in _cache:
+        if key in _cache and not fresh:
             return _cache[key]
     k = os.environ.get("SERPAPI_KEY", "").strip()
     if not k:
@@ -92,7 +92,9 @@ def lookup(name, city):
             "type": p.get("type"), "phone": p.get("phone"),
             "hours": hours if isinstance(hours, str) else (p.get("operating_hours") and None),
             "open_state": p.get("open_state"), "photo": p.get("thumbnail"), "price": p.get("price"),
-            "permanently_closed": bool(p.get("permanently_closed")), "business_status": p.get("business_status")}
+            "permanently_closed": bool(p.get("permanently_closed")), "business_status": p.get("business_status"),
+            "gps": [p["gps_coordinates"]["latitude"], p["gps_coordinates"]["longitude"]]
+            if isinstance(p.get("gps_coordinates"), dict) and "latitude" in p["gps_coordinates"] else None}
     with _lock:
         _cache[key] = info
         with open(_FILE, "w") as f:
