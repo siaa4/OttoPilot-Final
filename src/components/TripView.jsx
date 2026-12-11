@@ -73,7 +73,7 @@ function TripView({ goChat, goPlan }) {
         </div>
         <div className="tv-actions no-print">
           <button className="btn btn-ghost sm" onClick={goChat}>Ask Otto</button>
-          <button className="btn btn-dark sm" onClick={() => window.print()} disabled={!days.length}>Download PDF</button>
+          <a className="btn btn-dark sm" href={`/agent/trips/${trip.trip_id}/pdf`} target="_blank" rel="noreferrer">Download PDF</a>
         </div>
       </header>
 

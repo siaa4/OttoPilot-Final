@@ -58,7 +58,10 @@ function TripCards({ itin, goTrip }) {
   if (!days.length) return null
   return (
     <div className="chat-trip">
-      {goTrip && <button className="btn btn-dark sm chat-open-trip" onClick={goTrip}>Open full trip: map, budget, PDF →</button>}
+      <div className="chat-trip-actions">
+        {goTrip && <button className="btn btn-dark sm" onClick={goTrip}>Open full trip: map, budget →</button>}
+        <a className="btn btn-accent sm" href={`/agent/trips/${itin.trip.trip_id}/pdf`} target="_blank" rel="noreferrer">Export PDF ↓</a>
+      </div>
       {days.map((d) => (
         <div key={d.day_number}>
           <h4>Day {d.day_number} · ${Number(d.spent).toFixed(0)}</h4>

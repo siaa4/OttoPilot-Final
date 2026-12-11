@@ -191,6 +191,20 @@ def trip_messages(trip_id: int):
     return [m for m in q.get_messages(t["user_id"]) if m.get("trip_id") == trip_id]
 
 
+@router.get("/trips/{trip_id}/pdf")
+def trip_pdf(trip_id: int):
+    """The trip as a PDF; opens in the browser's PDF viewer (inline), with a download button there."""
+    from fastapi.responses import Response
+    from agent import pdf
+    st = state.load(trip_id)
+    it = itinerary.build(trip_id, pace=st["pace"], shape=st["shape"], day_overrides=state.overrides(st))
+    if not it:
+        raise HTTPException(404, "trip not found")
+    name = f"OttoPilot-{it['trip']['city']}-{str(it['trip']['start_date'])[:10]}.pdf".replace(" ", "-")
+    return Response(pdf.build(it), media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{name}"'})
+
+
 @router.get("/trips/{trip_id}/itinerary")
 def itinerary_view(trip_id: int):
     st = state.load(trip_id)
